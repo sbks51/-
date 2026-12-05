@@ -386,4 +386,16 @@
         body > main > div:last-child { min-height:500px; }
     }
 
+
+    @media (min-width:768px) {
+        body > main > div:first-child,
+        body > main > div:last-child {
+            grid-column:auto !important;
+            grid-column-start:auto !important;
+            grid-column-end:auto !important;
+            height:100% !important;
+            min-width:0 !important;
+        }
+    }
+
 </style>

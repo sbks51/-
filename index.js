@@ -208,7 +208,8 @@
                 id: 'e_' + idx + '_' + Date.now(),
                 source: e.source,
                 target: e.target,
-                weight: e.weight
+                // ページ読み込み時・プリセット選択時に、各辺の重みを1〜3の整数でランダム設定
+                weight: Math.floor(Math.random() * 3) + 1
             }));
 
             state.startNode = preset.start;

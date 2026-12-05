@@ -923,7 +923,7 @@ function buildBellmanFordSteps() {
             ctx.clearRect(0, 0, w, h);
 
             // 背景の薄いグリッド描画
-            ctx.strokeStyle = '#f1f5f9';
+            ctx.strokeStyle = 'rgba(205, 209, 196, 0.16)';
             ctx.lineWidth = 1;
             const gridSize = 30;
             for (let x = 0; x < w; x += gridSize) {
@@ -943,7 +943,7 @@ function buildBellmanFordSteps() {
                 ctx.beginPath();
                 ctx.moveTo(state.edgeSourceNode.x, state.edgeSourceNode.y);
                 ctx.lineTo(state.mousePos.x, state.mousePos.y);
-                ctx.strokeStyle = '#6366f1';
+                ctx.strokeStyle = '#5C80BC';
                 ctx.lineWidth = 3;
                 ctx.setLineDash([6, 6]);
                 ctx.stroke();
@@ -965,16 +965,16 @@ function buildBellmanFordSteps() {
                 ctx.lineTo(n2.x, n2.y);
 
                 if (isShortest) {
-                    ctx.strokeStyle = '#4f46e5'; // Indigo-600
+                    ctx.strokeStyle = '#E8C547'; // shortest path
                     ctx.lineWidth = 6;
                 } else if (isActive) {
-                    ctx.strokeStyle = '#f59e0b'; // Amber-500
+                    ctx.strokeStyle = '#5C80BC'; // active edge
                     ctx.lineWidth = 5;
                 } else if (isHovered) {
-                    ctx.strokeStyle = state.mode === 'delete' ? '#ef4444' : '#6366f1';
+                    ctx.strokeStyle = state.mode === 'delete' ? '#C87979' : '#E8C547';
                     ctx.lineWidth = 4;
                 } else {
-                    ctx.strokeStyle = '#cbd5e1'; // Slate-300
+                    ctx.strokeStyle = 'rgba(205, 209, 196, 0.72)'; // neutral edge
                     ctx.lineWidth = 2.5;
                 }
                 ctx.stroke();
@@ -987,13 +987,13 @@ function buildBellmanFordSteps() {
                 ctx.save();
                 ctx.beginPath();
                 ctx.arc(midX, midY, 14, 0, Math.PI * 2);
-                ctx.fillStyle = isShortest ? '#4f46e5' : (isActive ? '#fef3c7' : '#ffffff');
+                ctx.fillStyle = isShortest ? '#E8C547' : (isActive ? '#5C80BC' : '#CDD1C4');
                 ctx.fill();
                 ctx.lineWidth = isShortest || isActive ? 2 : 1.5;
-                ctx.strokeStyle = isShortest ? '#312e81' : (isActive ? '#d97706' : (isHovered ? '#6366f1' : '#94a3b8'));
+                ctx.strokeStyle = isShortest ? '#C5A52F' : (isActive ? '#7898C8' : (isHovered ? '#E8C547' : '#30323D'));
                 ctx.stroke();
 
-                ctx.fillStyle = isShortest ? '#ffffff' : (isActive ? '#b45309' : '#334155');
+                ctx.fillStyle = isShortest ? '#30323D' : '#30323D';
                 ctx.font = 'bold 12px Inter, sans-serif';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
@@ -1018,7 +1018,7 @@ function buildBellmanFordSteps() {
                 if (isCurrent || isEdgeSource || (isShortestNode && currentStep.isFinished)) {
                     ctx.beginPath();
                     ctx.arc(node.x, node.y, NODE_RADIUS + 6, 0, Math.PI * 2);
-                    ctx.fillStyle = isCurrent ? 'rgba(245, 158, 11, 0.25)' : 'rgba(79, 70, 229, 0.2)';
+                    ctx.fillStyle = isCurrent ? 'rgba(232, 197, 71, 0.22)' : 'rgba(92, 128, 188, 0.22)';
                     ctx.fill();
                 }
 
@@ -1026,36 +1026,36 @@ function buildBellmanFordSteps() {
                 ctx.beginPath();
                 ctx.arc(node.x, node.y, NODE_RADIUS, 0, Math.PI * 2);
 
-                let fill = '#ffffff';
-                let stroke = '#64748b';
-                let textColor = '#1e293b';
+                let fill = '#CDD1C4';
+                let stroke = '#30323D';
+                let textColor = '#30323D';
 
                 if (isStart) {
-                    fill = '#10b981'; // Emerald-500
-                    stroke = '#047857';
+                    fill = '#579B7C'; // start
+                    stroke = '#386D56';
                     textColor = '#ffffff';
                 } else if (isGoal) {
-                    fill = '#f43f5e'; // Rose-500
-                    stroke = '#be123c';
+                    fill = '#C87979'; // goal
+                    stroke = '#914E4E';
                     textColor = '#ffffff';
                 } else if (isCurrent) {
-                    fill = '#fbbf24'; // Amber-400
-                    stroke = '#b45309';
+                    fill = '#E8C547'; // current
+                    stroke = '#B18F24';
                     textColor = '#1e293b';
                 } else if (isVisited) {
-                    fill = '#0ea5e9'; // Sky-500
-                    stroke = '#0369a1';
+                    fill = '#5C80BC'; // visited
+                    stroke = '#3E5F91';
                     textColor = '#ffffff';
                 }
 
                 if (isHovered && state.mode === 'delete') {
-                    stroke = '#ef4444';
+                    stroke = '#C87979';
                 }
 
                 ctx.fillStyle = fill;
                 ctx.fill();
                 ctx.lineWidth = (isShortestNode && currentStep.isFinished) ? 4 : 2.5;
-                ctx.strokeStyle = (isShortestNode && currentStep.isFinished && !isStart && !isGoal) ? '#4f46e5' : stroke;
+                ctx.strokeStyle = (isShortestNode && currentStep.isFinished && !isStart && !isGoal) ? '#E8C547' : stroke;
                 ctx.stroke();
 
                 // 頂点名（ID）
@@ -1075,12 +1075,12 @@ function buildBellmanFordSteps() {
                     const textW = ctx.measureText(label).width;
                     const boxW = Math.max(22, textW + 10);
 
-                    ctx.fillStyle = distVal === Infinity ? 'rgba(241, 245, 249, 0.9)' : '#1e293b';
+                    ctx.fillStyle = distVal === Infinity ? 'rgba(205, 209, 196, 0.88)' : '#30323D';
                     ctx.beginPath();
                     ctx.roundRect(node.x - boxW / 2, badgeY - 9, boxW, 18, 6);
                     ctx.fill();
 
-                    ctx.fillStyle = distVal === Infinity ? '#64748b' : '#ffffff';
+                    ctx.fillStyle = distVal === Infinity ? '#30323D' : '#CDD1C4';
                     ctx.fillText(label, node.x, badgeY);
                 }
 

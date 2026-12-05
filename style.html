@@ -612,4 +612,47 @@
         border-color:rgba(205,209,196,.22) !important;
     }
 
+
+    /* ===== Exact targets: start/goal controls and ordinary vertex badges ===== */
+
+    /* Left-bottom Start / Goal cards in the vertical tool rail */
+    body > main > div:first-child > div:first-child > div:last-child > div:first-child,
+    body > main > div:first-child > div:first-child > div:last-child > div:last-child {
+        background:#292B35 !important;
+        border:1px solid rgba(205,209,196,.32) !important;
+        border-radius:10px !important;
+        color:#CDD1C4 !important;
+        box-shadow:none !important;
+    }
+    body > main > div:first-child > div:first-child > div:last-child > div:first-child label,
+    body > main > div:first-child > div:first-child > div:last-child > div:last-child label {
+        color:#CDD1C4 !important;
+    }
+    body #startNodeSelect,
+    body #goalNodeSelect {
+        color:#CDD1C4 !important;
+        background:#292B35 !important;
+        border:0 !important;
+        max-width:100% !important;
+    }
+    body #startNodeSelect option,
+    body #goalNodeSelect option {
+        color:#CDD1C4 !important;
+        background:#292B35 !important;
+    }
+    body > main > div:first-child > div:first-child > div:last-child > div:first-child > span {
+        background:#579B7C !important;
+    }
+    body > main > div:first-child > div:first-child > div:last-child > div:last-child > span {
+        background:#C87979 !important;
+    }
+
+    /* Ordinary (neither start nor goal) vertex icons in the distance table */
+    body #distanceTableBody span.bg-slate-200.text-slate-700 {
+        background:#5C80BC !important;
+        color:#FFFFFF !important;
+        border:1px solid rgba(255,255,255,.24) !important;
+        box-shadow:0 1px 3px rgba(0,0,0,.22) !important;
+    }
+
 </style>

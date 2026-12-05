@@ -1084,4 +1084,154 @@
         body > header > div > div:last-child { justify-content:flex-start !important; }
     }
 
+
+
+    /* ===== Light mode: final contrast corrections ===== */
+    body.light-mode #btnReset,
+    body.light-mode #btnPrev {
+        background:#F4F5F0 !important;
+        color:#30323D !important;
+        border:1px solid rgba(48,50,61,.20) !important;
+        box-shadow:none !important;
+    }
+    body.light-mode #btnReset *,
+    body.light-mode #btnPrev * { color:#30323D !important; }
+    body.light-mode #btnNext {
+        background:rgba(92,128,188,.14) !important;
+        color:#30323D !important;
+        border:1px solid rgba(92,128,188,.48) !important;
+    }
+    body.light-mode #btnNext * { color:#30323D !important; }
+    body.light-mode #btnPlayPause {
+        background:#5C80BC !important;
+        color:#FFFFFF !important;
+    }
+    body.light-mode #btnPlayPause * { color:#FFFFFF !important; }
+
+    /* Replace leftover dark utility surfaces with light surfaces. */
+    body.light-mode .bg-slate-800,
+    body.light-mode .bg-slate-900,
+    body.light-mode [class~="bg-slate-800"],
+    body.light-mode [class~="bg-slate-900"] {
+        background:#E8E9E3 !important;
+        color:#30323D !important;
+    }
+    body.light-mode .bg-slate-800 *,
+    body.light-mode .bg-slate-900 *,
+    body.light-mode [class~="bg-slate-800"] *,
+    body.light-mode [class~="bg-slate-900"] * {
+        color:#30323D !important;
+    }
+    body.light-mode .bg-gradient-to-b,
+    body.light-mode [class~="from-indigo-50/40"],
+    body.light-mode [class~="to-white"] {
+        background:#FAF8EF !important;
+        color:#30323D !important;
+    }
+    body.light-mode #stepTitle { color:#9A7410 !important; }
+    body.light-mode #stepDescription { color:#30323D !important; }
+
+    /* Distance table heading and rows */
+    body.light-mode table,
+    body.light-mode thead,
+    body.light-mode thead tr,
+    body.light-mode thead th {
+        background:#E8E9E3 !important;
+        color:#30323D !important;
+    }
+    body.light-mode tbody tr,
+    body.light-mode tbody tr:nth-child(even) {
+        background:#FAF8EF !important;
+    }
+    body.light-mode tbody tr:nth-child(even) { background:#F1F0E8 !important; }
+    body.light-mode tbody td,
+    body.light-mode tbody td * {
+        color:#30323D !important;
+    }
+    body.light-mode #tableSubNote { color:#7B7E87 !important; }
+
+    /* Toolbar and start/goal selectors */
+    body.light-mode > main > div:first-child > div:first-child {
+        background:#E8E9E3 !important;
+        color:#30323D !important;
+    }
+    body.light-mode > main > div:first-child > div:first-child > div {
+        background:#F4F5F0 !important;
+        border-color:rgba(48,50,61,.18) !important;
+    }
+    body.light-mode > main > div:first-child > div:first-child > div * {
+        color:#30323D !important;
+        opacity:1 !important;
+    }
+    body.light-mode .mode-btn:not(.active),
+    body.light-mode .mode-btn:not(.active) * {
+        color:#30323D !important;
+        opacity:1 !important;
+    }
+    body.light-mode .mode-btn.active,
+    body.light-mode .mode-btn.active * {
+        background:#E8C547 !important;
+        color:#30323D !important;
+        opacity:1 !important;
+    }
+    body.light-mode #startNodeSelect,
+    body.light-mode #goalNodeSelect,
+    body.light-mode #startNodeSelect option,
+    body.light-mode #goalNodeSelect option {
+        background:#FFFFFF !important;
+        color:#30323D !important;
+        -webkit-text-fill-color:#30323D !important;
+    }
+    body.light-mode #btnClearGraph { color:#D96C5F !important; }
+
+    /* Header selectors and icon buttons */
+    body.light-mode header,
+    body.light-mode header > div,
+    body.light-mode header select,
+    body.light-mode header label {
+        color:#30323D !important;
+    }
+    body.light-mode header select option {
+        background:#FFFFFF !important;
+        color:#30323D !important;
+    }
+    body.light-mode #btnShowInfo,
+    body.light-mode #btnThemeToggle {
+        background:#F4F5F0 !important;
+        color:#30323D !important;
+        border:1px solid rgba(48,50,61,.18) !important;
+    }
+    body.light-mode #btnShowInfo svg,
+    body.light-mode #btnThemeToggle svg { color:#30323D !important; }
+
+    /* Keep labels and small metadata readable on all light surfaces. */
+    body.light-mode .text-white,
+    body.light-mode .text-slate-100,
+    body.light-mode .text-slate-200,
+    body.light-mode .text-slate-300,
+    body.light-mode .text-indigo-100,
+    body.light-mode .text-indigo-200 {
+        color:#30323D !important;
+    }
+    body.light-mode .bg-indigo-600,
+    body.light-mode .bg-indigo-500,
+    body.light-mode #resultSummary {
+        background:#5C80BC !important;
+        color:#FFFFFF !important;
+    }
+    body.light-mode .bg-indigo-600 *,
+    body.light-mode .bg-indigo-500 *,
+    body.light-mode #resultSummary * { color:#FFFFFF !important; }
+
+    /* Canvas focus controls */
+    body.light-mode #graphPanel.graph-focus-mode,
+    body.light-mode #graphPanel.graph-focus-mode #canvasWrapper {
+        background:#FAF8EF !important;
+    }
+    body.light-mode #graphPanel.graph-focus-mode .graph-focus-btn {
+        background:rgba(244,245,240,.96) !important;
+        color:#30323D !important;
+        border:1px solid rgba(48,50,61,.18) !important;
+    }
+
 </style>

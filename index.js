@@ -204,12 +204,48 @@
                 y: n.ry * h
             }));
 
+            // 上下対称の位置にある辺を特定し、対応する2辺には異なる重みを割り当てる
+            const mirrorNode = {};
+            preset.nodes.forEach(node => {
+                const mirrored = preset.nodes.find(other =>
+                    Math.abs(other.rx - node.rx) < 0.001 &&
+                    Math.abs(other.ry - (1 - node.ry)) < 0.001
+                );
+                if (mirrored) mirrorNode[node.id] = mirrored.id;
+            });
+
+            const edgeKey = (a, b) => [a, b].sort().join('|');
+            const edgeIndexByKey = new Map();
+            preset.edges.forEach((edge, idx) => {
+                edgeIndexByKey.set(edgeKey(edge.source, edge.target), idx);
+            });
+
+            const randomWeights = new Array(preset.edges.length);
+            preset.edges.forEach((edge, idx) => {
+                if (randomWeights[idx] !== undefined) return;
+
+                const mirroredSource = mirrorNode[edge.source];
+                const mirroredTarget = mirrorNode[edge.target];
+                const mirrorIdx = mirroredSource && mirroredTarget
+                    ? edgeIndexByKey.get(edgeKey(mirroredSource, mirroredTarget))
+                    : undefined;
+
+                const weight = Math.floor(Math.random() * 3) + 1;
+                randomWeights[idx] = weight;
+
+                // 自分自身が対称軸上にある辺は除き、対になる辺は必ず別の数値にする
+                if (mirrorIdx !== undefined && mirrorIdx !== idx &&
+                    randomWeights[mirrorIdx] === undefined) {
+                    const alternatives = [1, 2, 3].filter(value => value !== weight);
+                    randomWeights[mirrorIdx] = alternatives[Math.floor(Math.random() * alternatives.length)];
+                }
+            });
+
             state.edges = preset.edges.map((e, idx) => ({
                 id: 'e_' + idx + '_' + Date.now(),
                 source: e.source,
                 target: e.target,
-                // ページ読み込み時・プリセット選択時に、各辺の重みを1〜3の整数でランダム設定
-                weight: Math.floor(Math.random() * 3) + 1
+                weight: randomWeights[idx] ?? (Math.floor(Math.random() * 3) + 1)
             }));
 
             state.startNode = preset.start;

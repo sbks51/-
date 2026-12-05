@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>重み付き最短経路問題 インタラクティブ・シミュレーター</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans JP & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <?!= include('style'); ?>
+
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Header Navigation & Main Controls -->
+    <header class="bg-white border-b border-slate-200 px-4 py-3 shadow-sm sticky top-0 z-20">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <!-- Title -->
+            <div class="flex items-center gap-3">
+                <div class="bg-indigo-600 text-white p-2 rounded-lg shadow-sm">
+                    <i class="fa-solid fa-route text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold text-slate-800 tracking-tight">重み付き最短経路シミュレーター</h1>
+                    <p class="text-xs text-slate-500 hidden sm:block">アルゴリズムの探索ステップを視覚的に比較・学習</p>
+                </div>
+            </div>
+
+            <!-- Algorithm & Preset Selectors -->
+            <div class="flex flex-wrap items-center gap-2 sm:gap-4">
+                <!-- Algorithm Select -->
+                <div class="flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200">
+                    <label for="algoSelect" class="text-xs font-bold text-slate-600 whitespace-nowrap">アルゴリズム:</label>
+                    <select id="algoSelect" class="bg-transparent text-sm font-semibold text-indigo-700 focus:outline-none cursor-pointer">
+                        <option value="dijkstra">ダイクストラ法 (Dijkstra)</option>
+                        <option value="astar">A* (A-star) アルゴリズム</option>
+                        <option value="bellman">ベルマン-フォード法 (Bellman-Ford)</option>
+                    </select>
+                </div>
+
+                <!-- Preset Graph Select -->
+                <div class="flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200">
+                    <label for="presetSelect" class="text-xs font-bold text-slate-600 whitespace-nowrap">プリセット:</label>
+                    <select id="presetSelect" class="bg-transparent text-sm font-medium text-slate-700 focus:outline-none cursor-pointer">
+                        <option value="cities">1. 都市間ネットワーク（基本）</option>
+                        <option value="trap">2. 遠回りだが低コストな経路</option>
+                        <option value="maze">3. グリッド・迷路風グラフ</option>
+                        <option value="branching">4. 多分岐・複雑ネットワーク</option>
+                    </select>
+                </div>
+
+                <!-- Help / Info Button -->
+                <button id="btnShowInfo" class="p-2 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition" title="アルゴリズムの解説を見る">
+                    <i class="fa-solid fa-circle-question text-lg"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+        <!-- Left Column: Interactive Graph Canvas & Playback Controls (7 or 8 cols) -->
+        <div class="lg:col-span-7 xl:col-span-8 flex flex-col gap-3">
+
+            <!-- Toolbar for Graph Editing & Mode -->
+            <div class="bg-white p-2.5 rounded-xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-2">
+                <!-- Interaction Modes -->
+                <div class="flex flex-wrap items-center gap-1 bg-slate-100 p-1 rounded-lg" role="group">
+                    <button class="mode-btn active px-3 py-1.5 rounded-md text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-white text-indigo-600 shadow-sm" data-mode="move">
+                        <i class="fa-solid fa-hand"></i> <span>移動・選択</span>
+                    </button>
+                    <button class="mode-btn px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5" data-mode="addNode">
+                        <i class="fa-solid fa-plus-circle"></i> <span>頂点追加</span>
+                    </button>
+                    <button class="mode-btn px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5" data-mode="addEdge">
+                        <i class="fa-solid fa-diagram-project"></i> <span>辺を追加</span>
+                    </button>
+                    <button class="mode-btn px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5" data-mode="delete">
+                        <i class="fa-solid fa-trash-can"></i> <span>削除</span>
+                    </button>
+                </div>
+
+                <!-- Start / Goal Selectors -->
+                <div class="flex items-center gap-2">
+                    <div class="flex items-center gap-1.5 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                        <label for="startNodeSelect" class="text-xs font-bold text-emerald-800">始点:</label>
+                        <select id="startNodeSelect" class="bg-transparent text-xs sm:text-sm font-bold text-emerald-700 focus:outline-none cursor-pointer"></select>
+                    </div>
+                    <div class="flex items-center gap-1.5 bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-lg">
+                        <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                        <label for="goalNodeSelect" class="text-xs font-bold text-rose-800">終点:</label>
+                        <select id="goalNodeSelect" class="bg-transparent text-xs sm:text-sm font-bold text-rose-700 focus:outline-none cursor-pointer"></select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Canvas Container -->
+            <div class="relative bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex-1 min-h-[380px] sm:min-h-[460px] flex flex-col">
+                <!-- Hint Banner -->
+                <div id="modeHintBanner" class="bg-indigo-50/90 backdrop-blur-sm border-b border-indigo-100 px-3 py-1.5 text-xs text-indigo-800 flex items-center justify-between">
+                    <span><i class="fa-solid fa-circle-info mr-1.5"></i><span id="modeHintText">頂点をドラッグして移動できます。辺の数字をクリックすると重み（コスト）を変更できます。</span></span>
+                    <button id="btnClearGraph" class="text-xs text-rose-600 hover:underline font-medium ml-2 whitespace-nowrap">全消去</button>
+                </div>
+
+                <!-- Interactive Graph Canvas -->
+                <div id="canvasWrapper" class="relative flex-1 w-full h-full">
+                    <canvas id="graphCanvas" class="w-full h-full block cursor-grab"></canvas>
+
+                    <!-- Legend Overlay -->
+                    <div class="absolute bottom-3 left-3 bg-white/95 backdrop-blur-sm border border-slate-200 rounded-lg p-2.5 shadow-sm text-xs pointer-events-none">
+                        <div class="font-bold text-slate-700 mb-1.5">凡例</div>
+                        <div class="grid grid-cols-2 gap-x-4 gap-y-1.5">
+                            <div class="flex items-center gap-1.5">
+                                <span class="w-3 h-3 rounded-full bg-emerald-500 border-2 border-emerald-700"></span>
+                                <span>始点 (Start)</span>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <span class="w-3 h-3 rounded-full bg-rose-500 border-2 border-rose-700"></span>
+                                <span>終点 (Goal)</span>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <span class="w-3 h-3 rounded-full bg-amber-400 border-2 border-amber-600"></span>
+                                <span>現在注目中</span>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <span class="w-3 h-3 rounded-full bg-sky-500 border-2 border-sky-700"></span>
+                                <span>確定済み (訪問済)</span>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <span class="w-3 h-3 rounded-full bg-white border-2 border-slate-400"></span>
+                                <span>未訪問</span>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <span class="w-4 h-1 bg-indigo-600 rounded"></span>
+                                <span class="font-bold text-indigo-700">最短経路</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Animation Playback Controls -->
+            <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-1.5 sm:gap-2">
+                    <button id="btnReset" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs sm:text-sm transition flex items-center gap-1.5" title="最初からやり直す">
+                        <i class="fa-solid fa-rotate-left"></i> <span>リセット</span>
+                    </button>
+                    <button id="btnPrev" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs sm:text-sm transition flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed" title="1ステップ戻る">
+                        <i class="fa-solid fa-backward-step"></i> <span class="hidden sm:inline">戻る</span>
+                    </button>
+                    <button id="btnPlayPause" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm shadow-sm transition flex items-center gap-1.5 min-w-[100px] justify-center">
+                        <i class="fa-solid fa-play" id="playIcon"></i> <span id="playText">再生</span>
+                    </button>
+                    <button id="btnNext" class="px-3 py-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-semibold text-xs sm:text-sm transition flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed" title="1ステップ進む">
+                        <span class="hidden sm:inline">次へ</span> <i class="fa-solid fa-forward-step"></i>
+                    </button>
+                </div>
+
+                <!-- Step Progress & Speed -->
+                <div class="flex items-center gap-4 flex-1 justify-end min-w-[200px]">
+                    <div class="text-xs font-bold text-slate-600 bg-slate-100 px-2.5 py-1.5 rounded-md whitespace-nowrap">
+                        ステップ: <span id="stepCounter" class="text-indigo-600">0 / 0</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-gauge-high text-slate-400 text-xs"></i>
+                        <input type="range" id="speedSlider" min="1" max="5" value="3" class="w-20 sm:w-24 accent-indigo-600 cursor-pointer" title="再生速度">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column: Step Explanation & Distance Table (5 or 4 cols) -->
+        <div class="lg:col-span-5 xl:col-span-4 flex flex-col gap-3">
+
+            <!-- Real-time Step Explanation Box -->
+            <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+                <div class="bg-slate-800 text-white px-4 py-2.5 flex items-center justify-between">
+                    <div class="flex items-center gap-2 font-bold text-sm">
+                        <i class="fa-solid fa-chalkboard-user text-amber-400"></i>
+                        <span>ステップ解説ログ</span>
+                    </div>
+                    <span id="algoBadge" class="text-[11px] font-semibold bg-indigo-500/30 text-indigo-200 border border-indigo-400/30 px-2 py-0.5 rounded">Dijkstra</span>
+                </div>
+                <div class="p-4 bg-gradient-to-b from-indigo-50/40 to-white min-h-[125px] flex flex-col justify-center">
+                    <div id="stepTitle" class="text-xs font-bold uppercase tracking-wider text-indigo-600 mb-1">準備完了</div>
+                    <p id="stepDescription" class="text-sm sm:text-base text-slate-800 font-medium leading-relaxed">
+                        「再生」または「次へ」ボタンを押して、最短経路の探索シミュレーションを開始してください。
+                    </p>
+                </div>
+            </div>
+
+            <!-- Distance & Path Table -->
+            <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex-1 flex flex-col min-h-[300px]">
+                <div class="bg-slate-50 border-b border-slate-200 px-4 py-2.5 flex items-center justify-between">
+                    <div class="flex items-center gap-2 font-bold text-sm text-slate-700">
+                        <i class="fa-solid fa-table-list text-indigo-600"></i>
+                        <span>各頂点の最短距離テーブル</span>
+                    </div>
+                    <span class="text-xs text-slate-500" id="tableSubNote">∞ = 未到達</span>
+                </div>
+
+                <div class="overflow-x-auto flex-1">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-100/80 border-b border-slate-200 text-xs font-bold text-slate-600">
+                                <th class="py-2.5 px-3">頂点</th>
+                                <th class="py-2.5 px-3">状態</th>
+                                <th class="py-2.5 px-3 text-right">最短距離 (g)</th>
+                                <th class="py-2.5 px-3 text-right hidden" id="thHeuristic">推定総コスト (f)</th>
+                                <th class="py-2.5 px-3 text-center">直前の頂点</th>
+                            </tr>
+                        </thead>
+                        <tbody id="distanceTableBody" class="divide-y divide-slate-100 text-sm">
+                            <!-- Rows populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Final Result Summary Footer -->
+                <div id="resultSummary" class="hidden bg-indigo-600 text-white px-4 py-3 text-sm">
+                    <div class="font-bold flex items-center justify-between">
+                        <span><i class="fa-solid fa-flag-checkered mr-1.5"></i>探索完了！最短コスト:</span>
+                        <span id="finalCost" class="text-lg font-extrabold bg-white/20 px-2.5 py-0.5 rounded">-</span>
+                    </div>
+                    <div class="text-xs text-indigo-100 mt-1 truncate" id="finalPathText">経路: -</div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Custom Modal for Editing Edge Weight -->
+    <div id="weightModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-xl border border-slate-200 max-w-xs w-full p-5">
+            <h3 class="text-base font-bold text-slate-800 mb-1">辺の重み（コスト）を設定</h3>
+            <p id="weightModalSubtitle" class="text-xs text-slate-500 mb-4">頂点 A - B 間の移動コストを入力してください。</p>
+            <input type="number" id="weightInput" min="1" max="999" value="5" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-lg font-bold text-center text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 mb-4">
+            <div class="flex justify-end gap-2">
+                <button id="btnCancelWeight" class="px-3 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100">キャンセル</button>
+                <button id="btnSaveWeight" class="px-4 py-1.5 rounded-lg text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white">決定</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Algorithm Explanation Modal -->
+    <div id="infoModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden">
+            <div class="px-6 py-4 bg-slate-800 text-white flex items-center justify-between">
+                <h2 class="text-lg font-bold flex items-center gap-2">
+                    <i class="fa-solid fa-book-open text-amber-400"></i>
+                    <span>重み付き最短経路アルゴリズムの解説</span>
+                </h2>
+                <button id="btnCloseInfo" class="text-slate-300 hover:text-white text-xl">&times;</button>
+            </div>
+            <div class="p-6 overflow-y-auto space-y-5 text-sm text-slate-700 leading-relaxed">
+                <div class="bg-indigo-50 border border-indigo-100 p-4 rounded-xl">
+                    <h3 class="font-bold text-indigo-900 text-base mb-1">1. ダイクストラ法 (Dijkstra's Algorithm)</h3>
+                    <p>最も代表的な最短経路アルゴリズムです。スタート地点から距離が短い順に頂点を確定させていき、隣接する頂点への距離を少しずつ更新（緩和）していきます。すべての辺の重みが0以上である必要があります。</p>
+                </div>
+                <div class="bg-emerald-50 border border-emerald-100 p-4 rounded-xl">
+                    <h3 class="font-bold text-emerald-900 text-base mb-1">2. A* (A-star) アルゴリズム</h3>
+                    <p>ダイクストラ法を改良し、ゴールまでの「推定距離（ヒューリスティック値：ここでは画面上の直線距離）」を加味して探索するアルゴリズムです。ゴール方向を優先的に探索するため、無駄な探索を減らして高速に最短経路を見つけられます。</p>
+                </div>
+                <div class="bg-amber-50 border border-amber-100 p-4 rounded-xl">
+                    <h3 class="font-bold text-amber-900 text-base mb-1">3. ベルマン-フォード法 (Bellman-Ford Algorithm)</h3>
+                    <p>すべての辺に対して距離の更新作業を「頂点数 - 1」回繰り返すシンプルなアルゴリズムです。ダイクストラ法より計算回数は多くなりますが、負の重みを持つ辺があっても正しく動作するのが特徴です。</p>
+                </div>
+                <div class="border-t border-slate-200 pt-4">
+                    <h4 class="font-bold text-slate-800 mb-2">シミュレーターの使い方</h4>
+                    <ul class="list-disc pl-5 space-y-1 text-slate-600">
+                        <li><strong>移動・選択モード:</strong> 頂点をドラッグして配置を変えられます。辺の重み数字をクリックするとコストを編集できます。</li>
+                        <li><strong>頂点追加 / 辺を追加:</strong> キャンバスをクリックして新しい頂点を作ったり、2つの頂点を順にクリックして辺をつないだりできます。</li>
+                        <li><strong>ステップ実行:</strong> 「次へ」「戻る」ボタンを使うと、授業やプレゼンで1ステップずつ解説しながら進められます。</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="px-6 py-3 bg-slate-50 border-t border-slate-200 flex justify-end">
+                <button id="btnCloseInfoFooter" class="px-5 py-2 bg-indigo-600 text-white font-bold rounded-lg text-sm hover:bg-indigo-700">閉じる</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * 重み付き最短経路問題 インタラクティブ・シミュレーター
+         * グラフデータ管理、アルゴリズムのステップ生成、Canvas描画、UI制御を一括管理
+         */
+
+        // --- 状態管理 ---
+        const state = {
+            nodes: [],          // { id: 'A', x: 100, y: 100 }
+            edges: [],          // { id: 'e1', source: 'A', target: 'B', weight: 4 }
+            startNode: 'A',
+            goalNode: 'F',
+            algorithm: 'dijkstra', // 'dijkstra' | 'astar' | 'bellman'
+            mode: 'move',       // 'move' | 'addNode' | 'addEdge' | 'delete'
+
+            // インタラクション用
+            draggingNode: null,
+            hoveredNode: null,
+            hoveredEdge: null,
+            edgeSourceNode: null,
+            mousePos: { x: 0, y: 0 },
+            editingEdge: null,
+
+            // シミュレーションステップ履歴
+            steps: [],
+            currentStepIndex: 0,
+            isPlaying: false,
+            playTimer: null,
+            speed: 3            // 1 (遅い) ~ 5 (速い)
+        };
+
+        // --- DOM要素の取得 ---
+        const canvas = document.getElementById('graphCanvas');
+        const ctx = canvas.getContext('2d');
+        const canvasWrapper = document.getElementById('canvasWrapper');
+
+        const algoSelect = document.getElementById('algoSelect');
+        const presetSelect = document.getElementById('presetSelect');
+        const startNodeSelect = document.getElementById('startNodeSelect');
+        const goalNodeSelect = document.getElementById('goalNodeSelect');
+
+        const btnReset = document.getElementById('btnReset');
+        const btnPrev = document.getElementById('btnPrev');
+        const btnPlayPause = document.getElementById('btnPlayPause');
+        const btnNext = document.getElementById('btnNext');
+        const speedSlider = document.getElementById('speedSlider');
+        const stepCounter = document.getElementById('stepCounter');
+
+        const stepTitle = document.getElementById('stepTitle');
+        const stepDescription = document.getElementById('stepDescription');
+        const algoBadge = document.getElementById('algoBadge');
+        const distanceTableBody = document.getElementById('distanceTableBody');
+        const thHeuristic = document.getElementById('thHeuristic');
+        const resultSummary = document.getElementById('resultSummary');
+        const finalCost = document.getElementById('finalCost');
+        const finalPathText = document.getElementById('finalPathText');
+
+        const weightModal = document.getElementById('weightModal');
+        const weightInput = document.getElementById('weightInput');
+        const weightModalSubtitle = document.getElementById('weightModalSubtitle');
+
+        // --- プリセットグラフ定義 (正規化座標 0.0 ~ 1.0 で定義しキャンバスサイズに合わせる) ---
+        const PRESETS = {
+            cities: {
+                start: 'A',
+                goal: 'F',
+                nodes: [
+                    { id: 'A', rx: 0.14, ry: 0.50 },
+                    { id: 'B', rx: 0.36, ry: 0.22 },
+                    { id: 'C', rx: 0.36, ry: 0.78 },
+                    { id: 'D', rx: 0.64, ry: 0.22 },
+                    { id: 'E', rx: 0.64, ry: 0.78 },
+                    { id: 'F', rx: 0.86, ry: 0.50 }
+                ],
+                edges: [
+                    { source: 'A', target: 'B', weight: 4 },
+                    { source: 'A', target: 'C', weight: 2 },
+                    { source: 'B', target: 'C', weight: 1 },
+                    { source: 'B', target: 'D', weight: 5 },
+                    { source: 'C', target: 'D', weight: 8 },
+                    { source: 'C', target: 'E', weight: 10 },
+                    { source: 'D', target: 'E', weight: 2 },
+                    { source: 'D', target: 'F', weight: 6 },
+                    { source: 'E', target: 'F', weight: 3 }
+                ]
+            },
+            trap: {
+                start: 'A', goal: 'E',
+                nodes: [
+                    { id: 'A', rx: 0.15, ry: 0.35 },
+                    { id: 'B', rx: 0.50, ry: 0.20 },
+                    { id: 'C', rx: 0.32, ry: 0.72 },
+                    { id: 'D', rx: 0.68, ry: 0.72 },
+                    { id: 'E', rx: 0.85, ry: 0.35 }
+                ],
+                edges: [
+                    { source: 'A', target: 'B', weight: 10 },
+                    { source: 'B', target: 'E', weight: 10 },
+                    { source: 'A', target: 'C', weight: 2 },
+                    { source: 'C', target: 'D', weight: 3 },
+                    { source: 'D', target: 'E', weight: 2 },
+                    { source: 'C', target: 'B', weight: 6 }
+                ]
+            },
+            maze: {
+                start: 'A', goal: 'I',
+                nodes: [
+                    { id: 'A', rx: 0.20, ry: 0.20 },
+                    { id: 'B', rx: 0.50, ry: 0.20 },
+                    { id: 'C', rx: 0.80, ry: 0.20 },
+                    { id: 'D', rx: 0.20, ry: 0.50 },
+                    { id: 'E', rx: 0.50, ry: 0.50 },
+                    { id: 'F', rx: 0.80, ry: 0.50 },
+                    { id: 'G', rx: 0.20, ry: 0.80 },
+                    { id: 'H', rx: 0.50, ry: 0.80 },
+                    { id: 'I', rx: 0.80, ry: 0.80 }
+                ],
+                edges: [
+                    { source: 'A', target: 'B', weight: 3 },
+                    { source: 'B', target: 'C', weight: 7 },
+                    { source: 'A', target: 'D', weight: 2 },
+                    { source: 'B', target: 'E', weight: 4 },
+                    { source: 'C', target: 'F', weight: 2 },
+                    { source: 'D', target: 'E', weight: 1 },
+                    { source: 'E', target: 'F', weight: 6 },
+                    { source: 'D', target: 'G', weight: 8 },
+                    { source: 'E', target: 'H', weight: 2 },
+                    { source: 'F', target: 'I', weight: 3 },
+                    { source: 'G', target: 'H', weight: 2 },
+                    { source: 'H', target: 'I', weight: 4 }
+                ]
+            },
+            branching: {
+                start: 'S', goal: 'G',
+                nodes: [
+                    { id: 'S', rx: 0.12, ry: 0.50 },
+                    { id: 'A', rx: 0.32, ry: 0.18 },
+                    { id: 'B', rx: 0.35, ry: 0.50 },
+                    { id: 'C', rx: 0.32, ry: 0.82 },
+                    { id: 'D', rx: 0.62, ry: 0.25 },
+                    { id: 'E', rx: 0.62, ry: 0.75 },
+                    { id: 'G', rx: 0.88, ry: 0.50 }
+                ],
+                edges: [
+                    { source: 'S', target: 'A', weight: 3 },
+                    { source: 'S', target: 'B', weight: 5 },
+                    { source: 'S', target: 'C', weight: 2 },
+                    { source: 'A', target: 'D', weight: 4 },
+                    { source: 'B', target: 'A', weight: 1 },
+                    { source: 'B', target: 'D', weight: 3 },
+                    { source: 'B', target: 'E', weight: 4 },
+                    { source: 'C', target: 'B', weight: 2 },
+                    { source: 'C', target: 'E', weight: 6 },
+                    { source: 'D', target: 'G', weight: 3 },
+                    { source: 'E', target: 'D', weight: 1 },
+                    { source: 'E', target: 'G', weight: 4 }
+                ]
+            }
+        };
+        // --- 初期化 ---
+        function init() {
+            resizeCanvas();
+            loadPreset('cities');
+            setupEventListeners();
+            requestAnimationFrame(renderLoop);
+        }
+
+        // キャンバスのリサイズ処理（高DPIディスプレイ対応）
+        function resizeCanvas() {
+            const rect = canvasWrapper.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            const prevW = canvas.width / dpr || rect.width;
+            const prevH = canvas.height / dpr || rect.height;
+
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.scale(dpr, dpr);
+
+            // 既存ノードの座標を比率で調整
+            if (state.nodes.length > 0 && prevW > 0 && prevH > 0) {
+                state.nodes.forEach(n => {
+                    n.x = Math.max(30, Math.min(rect.width - 30, (n.x / prevW) * rect.width));
+                    n.y = Math.max(30, Math.min(rect.height - 30, (n.y / prevH) * rect.height));
+                });
+                // A*などの座標依存計算を再生成
+                if (state.algorithm === 'astar') {
+                    generateSteps();
+                }
+            }
+        }
+
+        // プリセットの読み込み
+        function loadPreset(presetKey) {
+            stopPlayback();
+            const preset = PRESETS[presetKey];
+            const rect = canvasWrapper.getBoundingClientRect();
+            const w = rect.width || 600;
+            const h = rect.height || 420;
+
+            state.nodes = preset.nodes.map(n => ({
+                id: n.id,
+                x: n.rx * w,
+                y: n.ry * h
+            }));
+
+            state.edges = preset.edges.map((e, idx) => ({
+                id: 'e_' + idx + '_' + Date.now(),
+                source: e.source,
+                target: e.target,
+                weight: e.weight
+            }));
+
+            state.startNode = preset.start;
+            state.goalNode = preset.goal;
+
+            updateNodeSelectors();
+            generateSteps();
+        }
+
+        // 始点・終点セレクトボックスの更新
+        function updateNodeSelectors() {
+            const ids = state.nodes.map(n => n.id);
+
+            if (!ids.includes(state.startNode) && ids.length > 0) state.startNode = ids[0];
+            if (!ids.includes(state.goalNode) && ids.length > 0) state.goalNode = ids[ids.length - 1];
+
+            startNodeSelect.innerHTML = ids.map(id => 
+                `<option value="${id}" ${id === state.startNode ? 'selected' : ''}>${id}</option>`
+            ).join('');
+
+            goalNodeSelect.innerHTML = ids.map(id => 
+                `<option value="${id}" ${id === state.goalNode ? 'selected' : ''}>${id}</option>`
+            ).join('');
+        }
+
+        // 次の新しい頂点名（A, B, C... Z, A1...）を生成
+        function getNextNodeId() {
+            const existing = new Set(state.nodes.map(n => n.id));
+            const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+            for (let i = 0; i < chars.length; i++) {
+                if (!existing.has(chars[i])) return chars[i];
+            }
+            let num = 1;
+            while (existing.has('N' + num)) num++;
+            return 'N' + num;
+        }
+
+        // ==========================================
+        // 最短経路アルゴリズムとステップ履歴の生成
+        // ==========================================
+        
+        //<?!= include('script_algorithm'); ?>
+        
+        function updateUIForStep() {
+            const total = state.steps.length;
+            const idx = state.currentStepIndex;
+            stepCounter.textContent = `${total > 0 ? idx + 1 : 0} / ${total}`;
+
+            btnPrev.disabled = idx <= 0;
+            btnNext.disabled = total === 0 || idx >= total - 1;
+
+            if (total === 0) {
+                distanceTableBody.innerHTML = '';
+                resultSummary.classList.add('hidden');
+                finalCost.textContent = '-';
+                finalPathText.textContent = '経路: -';
+                stepTitle.textContent = '準備完了';
+                stepDescription.textContent = 'グラフが空です。頂点を追加するか、プリセットを読み込んでください。';
+                return;
+            }
+
+            const step = state.steps[idx];
+            stepTitle.textContent = step.title;
+            stepDescription.textContent = step.description;
+
+            // 結果サマリーバナー
+            if (step.isFinished && !step.unreachable) {
+                resultSummary.classList.remove('hidden');
+                finalCost.textContent = step.dist[state.goalNode];
+                finalPathText.textContent = `最短経路: ${step.shortestPathNodes.join(' → ')}`;
+            } else {
+                resultSummary.classList.add('hidden');
+            }
+
+            // テーブル描画
+            distanceTableBody.innerHTML = state.nodes.map(node => {
+                const id = node.id;
+                const d = step.dist[id];
+                const distText = d === Infinity ? '∞' : d;
+                const prevText = step.prev[id] ? step.prev[id] : '-';
+                const isUpdated = step.updatedNode === id;
+                const isVisited = step.visited.has(id);
+                const isCurrent = step.currentNode === id;
+                const isPathNode = step.shortestPathNodes.includes(id);
+
+                let statusBadge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600">未訪問</span>`;
+                if (isPathNode && step.isFinished) {
+                    statusBadge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-700">最短経路</span>`;
+                } else if (isCurrent) {
+                    statusBadge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">注目中</span>`;
+                } else if (isVisited) {
+                    statusBadge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-100 text-sky-700">確定済</span>`;
+                }
+
+                let nodeIcon = `<span class="inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold bg-slate-200 text-slate-700">${id}</span>`;
+                if (id === state.startNode) {
+                    nodeIcon = `<span class="inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold bg-emerald-500 text-white">${id}</span>`;
+                } else if (id === state.goalNode) {
+                    nodeIcon = `<span class="inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold bg-rose-500 text-white">${id}</span>`;
+                }
+
+                let fCol = '';
+                if (state.algorithm === 'astar') {
+                    const f = step.fScore ? step.fScore[id] : Infinity;
+                    fCol = `<td class="py-2 px-3 text-right font-mono text-xs text-slate-600">${f === Infinity ? '∞' : f}</td>`;
+                }
+
+                return `
+                    <tr class="${isUpdated ? 'row-updated bg-amber-50/70' : 'hover:bg-slate-50'} transition-colors">
+                        <td class="py-2 px-3 font-bold flex items-center gap-2">${nodeIcon}</td>
+                        <td class="py-2 px-3">${statusBadge}</td>
+                        <td class="py-2 px-3 text-right font-mono font-bold ${d === Infinity ? 'text-slate-400' : 'text-slate-800'}">${distText}</td>
+                        ${fCol}
+                        <td class="py-2 px-3 text-center font-semibold text-slate-600">${prevText}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // 再生制御
+        function togglePlayback() {
+            if (state.isPlaying) {
+                stopPlayback();
+            } else {
+                if (state.steps.length === 0) return;
+                if (state.currentStepIndex >= state.steps.length - 1) {
+                    state.currentStepIndex = 0;
+                    updateUIForStep();
+                }
+                startPlayback();
+            }
+        }
+
+        function startPlayback() {
+            if (state.steps.length === 0 || state.isPlaying) return;
+
+            state.isPlaying = true;
+            document.getElementById('playIcon').className = 'fa-solid fa-pause';
+            document.getElementById('playText').textContent = '一時停止';
+            btnPlayPause.classList.replace('bg-indigo-600', 'bg-amber-600');
+            btnPlayPause.classList.replace('hover:bg-indigo-700', 'hover:bg-amber-700');
+
+            const intervals = [1800, 1300, 900, 550, 280];
+            const delay = intervals[state.speed - 1] || 900;
+
+            state.playTimer = setInterval(() => {
+                if (state.currentStepIndex < state.steps.length - 1) {
+                    state.currentStepIndex++;
+                    updateUIForStep();
+                } else {
+                    stopPlayback();
+                }
+            }, delay);
+        }
+
+        function stopPlayback() {
+            state.isPlaying = false;
+            clearInterval(state.playTimer);
+            state.playTimer = null;
+            document.getElementById('playIcon').className = 'fa-solid fa-play';
+            document.getElementById('playText').textContent = '再生';
+            btnPlayPause.classList.replace('bg-amber-600', 'bg-indigo-600');
+            btnPlayPause.classList.replace('hover:bg-amber-700', 'hover:bg-indigo-700');
+        }
+
+        // ==========================================
+        // Canvas 描画ループ
+        // ==========================================
+        function renderLoop() {
+            drawGraph();
+            requestAnimationFrame(renderLoop);
+        }
+
+        function drawGraph() {
+            const rect = canvasWrapper.getBoundingClientRect();
+            const w = rect.width;
+            const h = rect.height;
+
+            ctx.clearRect(0, 0, w, h);
+
+            // 背景の薄いグリッド描画
+            ctx.strokeStyle = '#f1f5f9';
+            ctx.lineWidth = 1;
+            const gridSize = 30;
+            for (let x = 0; x < w; x += gridSize) {
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+            }
+            for (let y = 0; y < h; y += gridSize) {
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+            }
+
+            const currentStep = state.steps[state.currentStepIndex] || {
+                dist: {}, prev: {}, visited: new Set(), currentNode: null, activeEdge: null, shortestPathEdges: [], shortestPathNodes: []
+            };
+
+            // 辺追加モード中の仮ライン描画
+            if (state.mode === 'addEdge' && state.edgeSourceNode) {
+                ctx.save();
+                ctx.beginPath();
+                ctx.moveTo(state.edgeSourceNode.x, state.edgeSourceNode.y);
+                ctx.lineTo(state.mousePos.x, state.mousePos.y);
+                ctx.strokeStyle = '#6366f1';
+                ctx.lineWidth = 3;
+                ctx.setLineDash([6, 6]);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // 1. 辺（エッジ）の描画
+            state.edges.forEach(edge => {
+                const n1 = state.nodes.find(n => n.id === edge.source);
+                const n2 = state.nodes.find(n => n.id === edge.target);
+                if (!n1 || !n2) return;
+
+                const isShortest = currentStep.shortestPathEdges.includes(edge.id);
+                const isActive = currentStep.activeEdge === edge.id;
+                const isHovered = state.hoveredEdge && state.hoveredEdge.id === edge.id;
+                ctx.save();
+                ctx.beginPath();
+                ctx.moveTo(n1.x, n1.y);
+                ctx.lineTo(n2.x, n2.y);
+
+                if (isShortest) {
+                    ctx.strokeStyle = '#4f46e5'; // Indigo-600
+                    ctx.lineWidth = 6;
+                } else if (isActive) {
+                    ctx.strokeStyle = '#f59e0b'; // Amber-500
+                    ctx.lineWidth = 5;
+                } else if (isHovered) {
+                    ctx.strokeStyle = state.mode === 'delete' ? '#ef4444' : '#6366f1';
+                    ctx.lineWidth = 4;
+                } else {
+                    ctx.strokeStyle = '#cbd5e1'; // Slate-300
+                    ctx.lineWidth = 2.5;
+                }
+                ctx.stroke();
+                ctx.restore();
+
+                // 重みラベル（バッジ）の描画
+                const midX = (n1.x + n2.x) / 2;
+                const midY = (n1.y + n2.y) / 2;
+
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(midX, midY, 14, 0, Math.PI * 2);
+                ctx.fillStyle = isShortest ? '#4f46e5' : (isActive ? '#fef3c7' : '#ffffff');
+                ctx.fill();
+                ctx.lineWidth = isShortest || isActive ? 2 : 1.5;
+                ctx.strokeStyle = isShortest ? '#312e81' : (isActive ? '#d97706' : (isHovered ? '#6366f1' : '#94a3b8'));
+                ctx.stroke();
+
+                ctx.fillStyle = isShortest ? '#ffffff' : (isActive ? '#b45309' : '#334155');
+                ctx.font = 'bold 12px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(edge.weight, midX, midY);
+                ctx.restore();
+            });
+
+            // 2. 頂点（ノード）の描画
+            const NODE_RADIUS = 22;
+            state.nodes.forEach(node => {
+                const isStart = node.id === state.startNode;
+                const isGoal = node.id === state.goalNode;
+                const isCurrent = currentStep.currentNode === node.id;
+                const isVisited = currentStep.visited.has(node.id);
+                const isShortestNode = currentStep.shortestPathNodes.includes(node.id);
+                const isHovered = state.hoveredNode && state.hoveredNode.id === node.id;
+                const isEdgeSource = state.edgeSourceNode && state.edgeSourceNode.id === node.id;
+
+                ctx.save();
+
+                // 外側の光彩・リング（注目中やホバー時）
+                if (isCurrent || isEdgeSource || (isShortestNode && currentStep.isFinished)) {
+                    ctx.beginPath();
+                    ctx.arc(node.x, node.y, NODE_RADIUS + 6, 0, Math.PI * 2);
+                    ctx.fillStyle = isCurrent ? 'rgba(245, 158, 11, 0.25)' : 'rgba(79, 70, 229, 0.2)';
+                    ctx.fill();
+                }
+
+                // ノード本体
+                ctx.beginPath();
+                ctx.arc(node.x, node.y, NODE_RADIUS, 0, Math.PI * 2);
+
+                let fill = '#ffffff';
+                let stroke = '#64748b';
+                let textColor = '#1e293b';
+
+                if (isStart) {
+                    fill = '#10b981'; // Emerald-500
+                    stroke = '#047857';
+                    textColor = '#ffffff';
+                } else if (isGoal) {
+                    fill = '#f43f5e'; // Rose-500
+                    stroke = '#be123c';
+                    textColor = '#ffffff';
+                } else if (isCurrent) {
+                    fill = '#fbbf24'; // Amber-400
+                    stroke = '#b45309';
+                    textColor = '#1e293b';
+                } else if (isVisited) {
+                    fill = '#0ea5e9'; // Sky-500
+                    stroke = '#0369a1';
+                    textColor = '#ffffff';
+                }
+
+                if (isHovered && state.mode === 'delete') {
+                    stroke = '#ef4444';
+                }
+
+                ctx.fillStyle = fill;
+                ctx.fill();
+                ctx.lineWidth = (isShortestNode && currentStep.isFinished) ? 4 : 2.5;
+                ctx.strokeStyle = (isShortestNode && currentStep.isFinished && !isStart && !isGoal) ? '#4f46e5' : stroke;
+                ctx.stroke();
+
+                // 頂点名（ID）
+                ctx.fillStyle = textColor;
+                ctx.font = 'bold 15px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(node.id, node.x, node.y);
+
+                // 頂点の上部に現在の暫定最短距離バッジを表示
+                const distVal = currentStep.dist[node.id];
+                if (distVal !== undefined) {
+                    const label = distVal === Infinity ? '∞' : distVal;
+                    const badgeY = node.y - NODE_RADIUS - 11;
+
+                    ctx.font = 'bold 11px Inter, sans-serif';
+                    const textW = ctx.measureText(label).width;
+                    const boxW = Math.max(22, textW + 10);
+
+                    ctx.fillStyle = distVal === Infinity ? 'rgba(241, 245, 249, 0.9)' : '#1e293b';
+                    ctx.beginPath();
+                    ctx.roundRect(node.x - boxW / 2, badgeY - 9, boxW, 18, 6);
+                    ctx.fill();
+
+                    ctx.fillStyle = distVal === Infinity ? '#64748b' : '#ffffff';
+                    ctx.fillText(label, node.x, badgeY);
+                }
+
+                ctx.restore();
+            });
+        }
+
+        // ==========================================
+        // マウス・タッチ インタラクション処理
+        // ==========================================
+        function getPointerPos(e) {
+            const rect = canvas.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            return {
+                x: clientX - rect.left,
+                y: clientY - rect.top
+            };
+        }
+
+        function findNodeAt(pos) {
+            const HIT_RADIUS = 25;
+            for (let i = state.nodes.length - 1; i >= 0; i--) {
+                const n = state.nodes[i];
+                if (Math.hypot(n.x - pos.x, n.y - pos.y) <= HIT_RADIUS) {
+                    return n;
+                }
+            }
+            return null;
+        }
+
+        function findEdgeAt(pos) {
+            for (const edge of state.edges) {
+                const n1 = state.nodes.find(n => n.id === edge.source);
+                const n2 = state.nodes.find(n => n.id === edge.target);
+                if (!n1 || !n2) continue;
+
+                // 中央の重みバッジ付近の判定
+                const midX = (n1.x + n2.x) / 2;
+                const midY = (n1.y + n2.y) / 2;
+                if (Math.hypot(midX - pos.x, midY - pos.y) <= 18) {
+                    return edge;
+                }
+
+                // 線分との距離判定
+                const l2 = Math.pow(n1.x - n2.x, 2) + Math.pow(n1.y - n2.y, 2);
+                if (l2 === 0) continue;
+                let t = ((pos.x - n1.x) * (n2.x - n1.x) + (pos.y - n1.y) * (n2.y - n1.y)) / l2;
+                t = Math.max(0, Math.min(1, t));
+                const projX = n1.x + t * (n2.x - n1.x);
+                const projY = n1.y + t * (n2.y - n1.y);
+                if (Math.hypot(pos.x - projX, pos.y - projY) <= 8) {
+                    return edge;
+                }
+            }
+            return null;
+        }
+
+        function handlePointerDown(e) {
+            const pos = getPointerPos(e);
+            state.mousePos = pos;
+            const hitNode = findNodeAt(pos);
+            const hitEdge = !hitNode ? findEdgeAt(pos) : null;
+
+            if (state.mode === 'move') {
+                if (hitNode) {
+                    state.draggingNode = hitNode;
+                    canvas.style.cursor = 'grabbing';
+                } else if (hitEdge) {
+                    openWeightModal(hitEdge);
+                }
+            } else if (state.mode === 'addNode') {
+                if (!hitNode) {
+                    const newId = getNextNodeId();
+                    state.nodes.push({ id: newId, x: pos.x, y: pos.y });
+                    updateNodeSelectors();
+                    generateSteps();
+                }
+            } else if (state.mode === 'addEdge') {
+                if (hitNode) {
+                    if (!state.edgeSourceNode) {
+                        state.edgeSourceNode = hitNode;
+                    } else if (state.edgeSourceNode.id !== hitNode.id) {
+                        // 重複辺チェック
+                        const exists = state.edges.some(ed =>
+                            (ed.source === state.edgeSourceNode.id && ed.target === hitNode.id) ||
+                            (ed.source === hitNode.id && ed.target === state.edgeSourceNode.id)
+                        );
+                        if (!exists) {
+                            const newEdge = {
+                                id: 'e_' + Date.now(),
+                                source: state.edgeSourceNode.id,
+                                target: hitNode.id,
+                                weight: Math.floor(Math.random() * 8) + 2
+                            };
+                            state.edges.push(newEdge);
+                            generateSteps();
+                            openWeightModal(newEdge);
+                        }
+                        state.edgeSourceNode = null;
+                    } else {
+                        state.edgeSourceNode = null;
+                    }
+                } else {
+                    state.edgeSourceNode = null;
+                }
+            } else if (state.mode === 'delete') {
+                if (hitNode) {
+                    state.nodes = state.nodes.filter(n => n.id !== hitNode.id);
+                    state.edges = state.edges.filter(ed => ed.source !== hitNode.id && ed.target !== hitNode.id);
+                    updateNodeSelectors();
+                    generateSteps();
+                } else if (hitEdge) {
+                    state.edges = state.edges.filter(ed => ed.id !== hitEdge.id);
+                    generateSteps();
+                }
+            }
+        }
+
+        function handlePointerMove(e) {
+            const pos = getPointerPos(e);
+            state.mousePos = pos;
+
+            if (state.draggingNode) {
+                const rect = canvasWrapper.getBoundingClientRect();
+                state.draggingNode.x = Math.max(25, Math.min(rect.width - 25, pos.x));
+                state.draggingNode.y = Math.max(25, Math.min(rect.height - 25, pos.y));
+                if (state.algorithm === 'astar') {
+                    generateSteps();
+                }
+                return;
+            }
+
+            state.hoveredNode = findNodeAt(pos);
+            state.hoveredEdge = !state.hoveredNode ? findEdgeAt(pos) : null;
+
+            if (state.mode === 'move') {
+                canvas.style.cursor = state.hoveredNode ? 'grab' : (state.hoveredEdge ? 'pointer' : 'default');
+            } else if (state.mode === 'addNode') {
+                canvas.style.cursor = 'crosshair';
+            } else if (state.mode === 'addEdge' || state.mode === 'delete') {
+                canvas.style.cursor = (state.hoveredNode || state.hoveredEdge) ? 'pointer' : 'default';
+            }
+        }
+
+        function handlePointerUp() {
+            if (state.draggingNode) {
+                state.draggingNode = null;
+                canvas.style.cursor = 'grab';
+            }
+        }
+
+        // 重み編集モーダル
+        function openWeightModal(edge) {
+            state.editingEdge = edge;
+            weightModalSubtitle.textContent = `頂点「${edge.source}」と「${edge.target}」の間のコストを入力してください。`;
+            weightInput.value = edge.weight;
+            weightModal.classList.remove('hidden');
+            weightModal.classList.add('flex');
+            weightInput.focus();
+            weightInput.select();
+        }
+
+        function closeWeightModal() {
+            state.editingEdge = null;
+            weightModal.classList.add('hidden');
+            weightModal.classList.remove('flex');
+        }
+
+        // ==========================================
+        // イベントリスナー登録
+        // ==========================================
+        function setupEventListeners() {
+            window.addEventListener('resize', resizeCanvas);
+
+            // Canvas マウス・タッチイベント
+            canvas.addEventListener('mousedown', handlePointerDown);
+            canvas.addEventListener('mousemove', handlePointerMove);
+            window.addEventListener('mouseup', handlePointerUp);
+
+            canvas.addEventListener('touchstart', (e) => { e.preventDefault(); handlePointerDown(e); }, { passive: false });
+            canvas.addEventListener('touchmove', (e) => { e.preventDefault(); handlePointerMove(e); }, { passive: false });
+            window.addEventListener('touchend', handlePointerUp);
+
+            // モード切替ボタン
+            const hints = {
+                move: '頂点をドラッグして移動できます。辺の数字をクリックすると重み（コスト）を変更できます。',
+                addNode: 'キャンバスの空いている場所をクリックすると新しい頂点を追加します。',
+                addEdge: 'つなぎたい1つ目の頂点をクリックし、続けて2つ目の頂点をクリックして辺を作成します。',
+                delete: '削除したい頂点または辺をクリックしてください。'
+            };
+
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.mode-btn').forEach(b => {
+                        b.classList.remove('bg-white', 'text-indigo-600', 'shadow-sm', 'font-semibold');
+                        b.classList.add('text-slate-600', 'font-medium');
+                    });
+                    btn.classList.add('bg-white', 'text-indigo-600', 'shadow-sm', 'font-semibold');
+                    btn.classList.remove('text-slate-600', 'font-medium');
+
+                    state.mode = btn.dataset.mode;
+                    state.edgeSourceNode = null;
+                    document.getElementById('modeHintText').textContent = hints[state.mode];
+                });
+            });
+
+            // 全消去ボタン
+            document.getElementById('btnClearGraph').addEventListener('click', () => {
+                stopPlayback();
+                state.nodes = [];
+                state.edges = [];
+                state.steps = [];
+                updateNodeSelectors();
+                distanceTableBody.innerHTML = '';
+                resultSummary.classList.add('hidden');
+                stepTitle.textContent = 'グラフが空です';
+                stepDescription.textContent = '「頂点追加」モードで頂点を作成するか、右上のプリセットを選択してください。';
+                stepCounter.textContent = '0 / 0';
+            });
+
+            // アルゴリズム・プリセット・始点・終点変更
+            algoSelect.addEventListener('change', (e) => {
+                state.algorithm = e.target.value;
+                generateSteps();
+            });
+
+            presetSelect.addEventListener('change', (e) => {
+                loadPreset(e.target.value);
+            });
+
+            startNodeSelect.addEventListener('change', (e) => {
+                state.startNode = e.target.value;
+                generateSteps();
+            });
+
+            goalNodeSelect.addEventListener('change', (e) => {
+                state.goalNode = e.target.value;
+                generateSteps();
+            });
+
+            // 再生コントロール
+            btnPlayPause.addEventListener('click', togglePlayback);
+
+            btnReset.addEventListener('click', () => {
+                stopPlayback();
+                state.currentStepIndex = 0;
+                updateUIForStep();
+            });
+
+            btnPrev.addEventListener('click', () => {
+                stopPlayback();
+                if (state.currentStepIndex > 0) {
+                    state.currentStepIndex--;
+                    updateUIForStep();
+                }
+            });
+
+            btnNext.addEventListener('click', () => {
+                stopPlayback();
+                if (state.currentStepIndex < state.steps.length - 1) {
+                    state.currentStepIndex++;
+                    updateUIForStep();
+                }
+            });
+
+            speedSlider.addEventListener('input', (e) => {
+                state.speed = parseInt(e.target.value, 10);
+                if (state.isPlaying) {
+                    stopPlayback();
+                    startPlayback();
+                }
+            });
+
+            // 重みモーダル
+            document.getElementById('btnCancelWeight').addEventListener('click', closeWeightModal);
+            document.getElementById('btnSaveWeight').addEventListener('click', () => {
+                if (state.editingEdge) {
+                    const val = parseInt(weightInput.value, 10);
+                    if (!isNaN(val) && val >= 1) {
+                        state.editingEdge.weight = val;
+                        generateSteps();
+                    }
+                }
+                closeWeightModal();
+            });
+            weightInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') document.getElementById('btnSaveWeight').click();
+                if (e.key === 'Escape') closeWeightModal();
+            });
+
+            // 解説モーダル
+            const infoModal = document.getElementById('infoModal');
+            document.getElementById('btnShowInfo').addEventListener('click', () => {
+                infoModal.classList.remove('hidden');
+                infoModal.classList.add('flex');
+            });
+            const hideInfo = () => {
+                infoModal.classList.add('hidden');
+                infoModal.classList.remove('flex');
+            };
+            document.getElementById('btnCloseInfo').addEventListener('click', hideInfo);
+            document.getElementById('btnCloseInfoFooter').addEventListener('click', hideInfo);
+        }
+
+        // アプリ起動
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>

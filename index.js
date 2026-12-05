@@ -1277,6 +1277,48 @@ function buildBellmanFordSteps() {
             document.getElementById('btnZoomOut').addEventListener('click', () => updateZoom(state.zoom - 0.1));
             document.getElementById('btnZoomReset').addEventListener('click', () => updateZoom(1));
 
+            // グラフのみを画面いっぱいに表示するフォーカスモード
+            const graphPanel = document.getElementById('graphPanel');
+            const btnGraphFocus = document.getElementById('btnGraphFocus');
+            let graphFocusMode = false;
+
+            const setGraphFocusMode = (enabled) => {
+                graphFocusMode = enabled;
+                graphPanel.classList.toggle('graph-focus-mode', enabled);
+                btnGraphFocus.title = enabled ? '通常表示に戻る' : 'グラフを拡大表示';
+                btnGraphFocus.setAttribute('aria-label', btnGraphFocus.title);
+                btnGraphFocus.innerHTML = enabled
+                    ? '<i data-lucide="minimize-2"></i>'
+                    : '<i data-lucide="maximize-2"></i>';
+                if (window.lucide) lucide.createIcons();
+                // レイアウト確定後にキャンバス寸法を更新
+                requestAnimationFrame(() => {
+                    resizeCanvas();
+                    renderLoop();
+                });
+            };
+
+            btnGraphFocus.addEventListener('click', () => setGraphFocusMode(!graphFocusMode));
+
+            // 拡大表示中のキーボード操作
+            document.addEventListener('keydown', (e) => {
+                if (!graphFocusMode) return;
+                const target = e.target;
+                if (target && (target.isContentEditable ||
+                    ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return;
+
+                if (e.key === 'Escape') {
+                    e.preventDefault();
+                    setGraphFocusMode(false);
+                } else if (e.key === 'ArrowRight') {
+                    e.preventDefault();
+                    btnNext.click();
+                } else if (e.code === 'Space') {
+                    e.preventDefault();
+                    if (!e.repeat) btnPlayPause.click();
+                }
+            });
+
             // Canvas マウス・タッチイベント
             canvas.addEventListener('mousedown', handlePointerDown);
             canvas.addEventListener('mousemove', handlePointerMove);

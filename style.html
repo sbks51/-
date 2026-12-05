@@ -484,4 +484,52 @@
         color:rgba(205,209,196,.78) !important;
     }
 
+
+    /* Legend is a dedicated row below the graph, never overlays graph content */
+    #graphLegend {
+        position:relative !important;
+        inset:auto !important;
+        display:flex !important;
+        align-items:center !important;
+        gap:18px !important;
+        min-height:48px !important;
+        background:#292B35 !important;
+        color:#CDD1C4 !important;
+        border:0 !important;
+        border-top:1px solid rgba(205,209,196,.18) !important;
+        border-radius:0 0 14px 14px !important;
+        box-shadow:none !important;
+        padding:10px 16px !important;
+        pointer-events:auto !important;
+        font-size:11px !important;
+    }
+    #graphLegend > .font-bold { color:#E8C547 !important; margin:0 !important; white-space:nowrap; }
+    #graphLegend > div:last-child { display:flex !important; flex-wrap:wrap !important; gap:8px 18px !important; }
+    #graphLegend > div:last-child > div { white-space:nowrap; }
+    #graphLegend span { color:#CDD1C4 !important; }
+    #graphLegend .font-bold.text-indigo-700 { color:#E8C547 !important; }
+
+    .zoom-btn {
+        width:30px !important; height:28px !important;
+        display:inline-flex !important; align-items:center !important; justify-content:center !important;
+        border:1px solid rgba(205,209,196,.28) !important;
+        border-radius:7px !important; background:#4D5061 !important;
+        color:#CDD1C4 !important; font-size:18px !important; line-height:1 !important;
+        cursor:pointer !important;
+    }
+    .zoom-btn:hover { background:#5C80BC !important; color:#fff !important; }
+    .zoom-reset-btn {
+        padding:5px 9px !important; border-radius:7px !important;
+        border:1px solid rgba(205,209,196,.24) !important;
+        background:rgba(205,209,196,.08) !important; color:#CDD1C4 !important;
+        font-size:11px !important; cursor:pointer !important;
+    }
+    .zoom-reset-btn:hover { background:#5C80BC !important; color:#fff !important; }
+    #zoomLevel { color:#E8C547 !important; }
+
+    @media (max-width:767px) {
+        #graphLegend { align-items:flex-start !important; flex-direction:column !important; gap:8px !important; }
+        #graphLegend > div:last-child { gap:7px 12px !important; }
+    }
+
 </style>

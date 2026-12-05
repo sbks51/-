@@ -697,11 +697,28 @@
 
     /* Lucide SVGs follow the surrounding text size, like the previous icon font */
     svg.lucide {
-        width:1em !important;
-        height:1em !important;
-        stroke-width:2 !important;
-        vertical-align:middle !important;
+        width:1.3em !important;
+        height:1.3em !important;
+        stroke-width:2.2 !important;
+        vertical-align:-0.16em !important;
         flex-shrink:0 !important;
+    }
+
+    /* Tool buttons and compact action controls need a consistent, visible icon size */
+    .mode-btn svg.lucide,
+    #btnPrev svg.lucide,
+    #btnPlayPause svg.lucide,
+    #btnNext svg.lucide,
+    #btnReset svg.lucide {
+        width:1.25rem !important;
+        height:1.25rem !important;
+    }
+
+    /* Small informational icons should remain legible without dominating text */
+    #modeHintBanner svg.lucide,
+    #speedSlider + svg.lucide {
+        width:1.1em !important;
+        height:1.1em !important;
     }
 
 </style>

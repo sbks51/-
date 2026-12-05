@@ -26,7 +26,8 @@
             currentStepIndex: 0,
             isPlaying: false,
             playTimer: null,
-            speed: 3            // 1 (遅い) ~ 5 (速い)
+            speed: 3,           // 1 (遅い) ~ 5 (速い)
+            zoom: 1              // グラフ表示倍率
         };
 
         // --- DOM要素の取得 ---
@@ -921,6 +922,10 @@ function buildBellmanFordSteps() {
             const h = rect.height;
 
             ctx.clearRect(0, 0, w, h);
+            ctx.save();
+            ctx.translate(w / 2, h / 2);
+            ctx.scale(state.zoom, state.zoom);
+            ctx.translate(-w / 2, -h / 2);
 
             // 背景の薄いグリッド描画
             ctx.strokeStyle = 'rgba(205, 209, 196, 0.16)';
@@ -1086,6 +1091,7 @@ function buildBellmanFordSteps() {
 
                 ctx.restore();
             });
+            ctx.restore();
         }
 
         // ==========================================
@@ -1095,9 +1101,12 @@ function buildBellmanFordSteps() {
             const rect = canvas.getBoundingClientRect();
             const clientX = e.touches ? e.touches[0].clientX : e.clientX;
             const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            const screenX = clientX - rect.left;
+            const screenY = clientY - rect.top;
+            const zoom = state.zoom || 1;
             return {
-                x: clientX - rect.left,
-                y: clientY - rect.top
+                x: (screenX - rect.width / 2) / zoom + rect.width / 2,
+                y: (screenY - rect.height / 2) / zoom + rect.height / 2
             };
         }
 
@@ -1255,6 +1264,16 @@ function buildBellmanFordSteps() {
         // ==========================================
         function setupEventListeners() {
             window.addEventListener('resize', resizeCanvas);
+
+            // グラフ拡大・縮小（中心を基準に表示倍率のみ変更）
+            const zoomLevel = document.getElementById('zoomLevel');
+            const updateZoom = (nextZoom) => {
+                state.zoom = Math.max(0.5, Math.min(2.5, Math.round(nextZoom * 10) / 10));
+                zoomLevel.textContent = Math.round(state.zoom * 100) + '%';
+            };
+            document.getElementById('btnZoomIn').addEventListener('click', () => updateZoom(state.zoom + 0.1));
+            document.getElementById('btnZoomOut').addEventListener('click', () => updateZoom(state.zoom - 0.1));
+            document.getElementById('btnZoomReset').addEventListener('click', () => updateZoom(1));
 
             // Canvas マウス・タッチイベント
             canvas.addEventListener('mousedown', handlePointerDown);

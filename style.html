@@ -655,4 +655,43 @@
         box-shadow:0 1px 3px rgba(0,0,0,.22) !important;
     }
 
+
+    /* ===== Final targeted fix for the two areas marked in the screenshot ===== */
+
+    /* Left-side Start / Goal selector cards.
+       :has() selects the actual card that directly contains each select. */
+    body div:has(> #startNodeSelect),
+    body div:has(> #goalNodeSelect) {
+        background:#292B35 !important;
+        border:1px solid #4D5061 !important;
+        color:#CDD1C4 !important;
+        box-shadow:none !important;
+    }
+    body div:has(> #startNodeSelect) label,
+    body div:has(> #goalNodeSelect) label {
+        color:#CDD1C4 !important;
+    }
+    body #startNodeSelect,
+    body #goalNodeSelect {
+        background-color:#292B35 !important;
+        color:#FFFFFF !important;
+        -webkit-text-fill-color:#FFFFFF !important;
+        opacity:1 !important;
+        font-weight:700 !important;
+    }
+    body #startNodeSelect option,
+    body #goalNodeSelect option {
+        background:#292B35 !important;
+        color:#FFFFFF !important;
+    }
+
+    /* Table vertex badges except the green Start and red Goal badges */
+    body #distanceTableBody td:first-child span:not(.bg-emerald-500):not(.bg-rose-500) {
+        background:#5C80BC !important;
+        color:#FFFFFF !important;
+        -webkit-text-fill-color:#FFFFFF !important;
+        border:1px solid rgba(255,255,255,.35) !important;
+        opacity:1 !important;
+    }
+
 </style>

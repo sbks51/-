@@ -1122,12 +1122,14 @@ function buildBellmanFordSteps() {
                     const textW = ctx.measureText(label).width;
                     const boxW = Math.max(22, textW + 10);
 
-                    ctx.fillStyle = distVal === Infinity ? (isLight ? '#E8E9E3' : 'rgba(205, 209, 196, 0.88)') : '#30323D';
+                    ctx.fillStyle = isLight
+                        ? (distVal === Infinity ? '#E8E9E3' : '#FFFFFF')
+                        : (distVal === Infinity ? 'rgba(205, 209, 196, 0.88)' : '#30323D');
                     ctx.beginPath();
                     ctx.roundRect(node.x - boxW / 2, badgeY - 9, boxW, 18, 6);
                     ctx.fill();
 
-                    ctx.fillStyle = distVal === Infinity || isLight ? '#30323D' : '#CDD1C4';
+                    ctx.fillStyle = isLight || distVal === Infinity ? '#30323D' : '#CDD1C4';
                     ctx.fillText(label, node.x, badgeY);
                 }
 

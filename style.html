@@ -721,4 +721,32 @@
         height:1.1em !important;
     }
 
+
+    /* Sidebar mode icons: approximately twice the previous rendered size */
+    body .mode-btn svg.lucide {
+        display:block !important;
+        width:32px !important;
+        height:32px !important;
+        min-width:32px !important;
+        min-height:32px !important;
+        stroke-width:2.3 !important;
+    }
+    body .mode-btn {
+        min-height:76px !important;
+        gap:6px !important;
+    }
+    /* Only the selected mode receives the yellow active surface */
+    body .mode-btn:not(.active) {
+        background:transparent !important;
+        color:#CDD1C4 !important;
+        box-shadow:none !important;
+    }
+    body .mode-btn.active {
+        background:#E8C547 !important;
+        color:#30323D !important;
+    }
+    body .mode-btn.active svg.lucide {
+        color:#30323D !important;
+    }
+
 </style>

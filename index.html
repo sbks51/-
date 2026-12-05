@@ -114,7 +114,7 @@
             </div>
 
             <!-- Canvas Container -->
-            <div class="relative bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex-1 min-h-[380px] sm:min-h-[460px] flex flex-col">
+            <div id="graphPanel" class="relative bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex-1 min-h-[380px] sm:min-h-[460px] flex flex-col">
                 <!-- Hint Banner -->
                 <div id="modeHintBanner" class="bg-indigo-50/90 backdrop-blur-sm border-b border-indigo-100 px-3 py-1.5 text-xs text-indigo-800 flex items-center justify-between">
                     <span><i data-lucide="info" class="mr-1.5"></i><span id="modeHintText">頂点をドラッグして移動できます。辺の数字をクリックすると重み（コスト）を変更できます。</span></span>
@@ -129,6 +129,9 @@
 
                 <!-- Interactive Graph Canvas -->
                 <div id="canvasWrapper" class="relative flex-1 w-full h-full">
+                    <button id="btnGraphFocus" type="button" class="graph-focus-btn" title="グラフを拡大表示" aria-label="グラフを拡大表示">
+                        <i data-lucide="maximize-2"></i>
+                    </button>
                     <canvas id="graphCanvas" class="w-full h-full block cursor-grab"></canvas>
 
 

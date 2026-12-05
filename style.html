@@ -398,4 +398,90 @@
         }
     }
 
+
+    /* ===== Fix graph viewport sizing and text contrast ===== */
+
+    /* Canvas card must constrain its flex child to the remaining height */
+    body > main > div:first-child > div:nth-child(2) {
+        display:flex !important;
+        flex-direction:column !important;
+        min-height:0 !important;
+        height:auto !important;
+        overflow:hidden !important;
+    }
+    #modeHintBanner {
+        flex:0 0 auto !important;
+        min-height:42px !important;
+        color:#CDD1C4 !important;
+        background:#292B35 !important;
+    }
+    #canvasWrapper {
+        position:relative !important;
+        flex:1 1 0% !important;
+        width:100% !important;
+        height:auto !important;
+        min-height:0 !important;
+        max-height:100% !important;
+        overflow:hidden !important;
+        background:#383B47 !important;
+    }
+    #graphCanvas {
+        display:block !important;
+        width:100% !important;
+        height:100% !important;
+    }
+
+    /* Dark legend, with readable labels */
+    #canvasWrapper > div.absolute {
+        background:rgba(41,43,53,.97) !important;
+        color:#CDD1C4 !important;
+        border:1px solid rgba(205,209,196,.28) !important;
+        box-shadow:0 5px 18px rgba(0,0,0,.28) !important;
+        backdrop-filter:blur(8px);
+    }
+    #canvasWrapper > div.absolute .font-bold {
+        color:#E8C547 !important;
+    }
+    #canvasWrapper > div.absolute span {
+        color:#CDD1C4 !important;
+    }
+    #canvasWrapper > div.absolute .text-indigo-700 {
+        color:#E8C547 !important;
+    }
+
+    /* Improve contrast in toolbar and selectors */
+    body > main > div:first-child > div:first-child label,
+    body > main > div:first-child > div:first-child select {
+        color:#CDD1C4 !important;
+    }
+    body > main > div:first-child > div:first-child > div {
+        background:#383B47 !important;
+        border-color:rgba(205,209,196,.24) !important;
+    }
+    body > main > div:first-child > div:first-child > div span,
+    body > main > div:first-child > div:first-child > div label {
+        color:#CDD1C4 !important;
+    }
+    body > main > div:first-child > div:first-child > div:first-child {
+        background:transparent !important;
+    }
+
+    /* Make explanation copy and table headings consistently legible */
+    #stepDescription,
+    #tableSubNote,
+    body thead th,
+    body tbody td {
+        color:#CDD1C4 !important;
+    }
+    body thead tr {
+        background:#383B47 !important;
+    }
+    body tbody tr {
+        border-color:rgba(205,209,196,.2) !important;
+    }
+    body .text-slate-400,
+    body .text-slate-500 {
+        color:rgba(205,209,196,.78) !important;
+    }
+
 </style>

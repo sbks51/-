@@ -959,6 +959,9 @@ function buildBellmanFordSteps() {
             const rect = canvasWrapper.getBoundingClientRect();
             const w = rect.width;
             const h = rect.height;
+            const theme = getComputedStyle(document.body);
+            const isLight = document.body.classList.contains('light-mode');
+            const themeColor = (name, fallback) => theme.getPropertyValue(name).trim() || fallback;
 
             ctx.clearRect(0, 0, w, h);
             ctx.save();
@@ -967,7 +970,7 @@ function buildBellmanFordSteps() {
             ctx.translate(-w / 2, -h / 2);
 
             // 背景の薄いグリッド描画
-            ctx.strokeStyle = 'rgba(205, 209, 196, 0.16)';
+            ctx.strokeStyle = isLight ? 'rgba(123, 126, 135, 0.16)' : 'rgba(205, 209, 196, 0.16)';
             ctx.lineWidth = 1;
             const gridSize = 30;
             for (let x = 0; x < w; x += gridSize) {
@@ -1018,7 +1021,7 @@ function buildBellmanFordSteps() {
                     ctx.strokeStyle = state.mode === 'delete' ? '#C87979' : '#E8C547';
                     ctx.lineWidth = 4;
                 } else {
-                    ctx.strokeStyle = 'rgba(205, 209, 196, 0.72)'; // neutral edge
+                    ctx.strokeStyle = isLight ? themeColor('--c-muted', '#7B7E87') : 'rgba(205, 209, 196, 0.72)'; // neutral edge
                     ctx.lineWidth = 2.5;
                 }
                 ctx.stroke();
@@ -1031,7 +1034,7 @@ function buildBellmanFordSteps() {
                 ctx.save();
                 ctx.beginPath();
                 ctx.arc(midX, midY, 14, 0, Math.PI * 2);
-                ctx.fillStyle = isShortest ? '#E8C547' : (isActive ? '#5C80BC' : '#CDD1C4');
+                ctx.fillStyle = isShortest ? '#E8C547' : (isActive ? '#5C80BC' : (isLight ? '#FFFFFF' : '#CDD1C4'));
                 ctx.fill();
                 ctx.lineWidth = isShortest || isActive ? 2 : 1.5;
                 ctx.strokeStyle = isShortest ? '#C5A52F' : (isActive ? '#7898C8' : (isHovered ? '#E8C547' : '#30323D'));
@@ -1062,7 +1065,7 @@ function buildBellmanFordSteps() {
                 if (isCurrent || isEdgeSource || (isShortestNode && currentStep.isFinished)) {
                     ctx.beginPath();
                     ctx.arc(node.x, node.y, NODE_RADIUS + 6, 0, Math.PI * 2);
-                    ctx.fillStyle = isCurrent ? 'rgba(232, 197, 71, 0.22)' : 'rgba(92, 128, 188, 0.22)';
+                    ctx.fillStyle = isCurrent ? 'rgba(232, 197, 71, 0.22)' : (isLight ? 'rgba(92, 128, 188, 0.16)' : 'rgba(92, 128, 188, 0.22)');
                     ctx.fill();
                 }
 
@@ -1070,7 +1073,7 @@ function buildBellmanFordSteps() {
                 ctx.beginPath();
                 ctx.arc(node.x, node.y, NODE_RADIUS, 0, Math.PI * 2);
 
-                let fill = '#CDD1C4';
+                let fill = isLight ? '#FFFFFF' : '#CDD1C4';
                 let stroke = '#30323D';
                 let textColor = '#30323D';
 
@@ -1079,8 +1082,8 @@ function buildBellmanFordSteps() {
                     stroke = '#386D56';
                     textColor = '#ffffff';
                 } else if (isGoal) {
-                    fill = '#C87979'; // goal
-                    stroke = '#914E4E';
+                    fill = isLight ? '#D96C5F' : '#C87979'; // goal
+                    stroke = isLight ? '#A94F43' : '#914E4E';
                     textColor = '#ffffff';
                 } else if (isCurrent) {
                     fill = '#E8C547'; // current
@@ -1093,7 +1096,7 @@ function buildBellmanFordSteps() {
                 }
 
                 if (isHovered && state.mode === 'delete') {
-                    stroke = '#C87979';
+                    stroke = isLight ? '#D96C5F' : '#C87979';
                 }
 
                 ctx.fillStyle = fill;
@@ -1119,12 +1122,12 @@ function buildBellmanFordSteps() {
                     const textW = ctx.measureText(label).width;
                     const boxW = Math.max(22, textW + 10);
 
-                    ctx.fillStyle = distVal === Infinity ? 'rgba(205, 209, 196, 0.88)' : '#30323D';
+                    ctx.fillStyle = distVal === Infinity ? (isLight ? '#E8E9E3' : 'rgba(205, 209, 196, 0.88)') : '#30323D';
                     ctx.beginPath();
                     ctx.roundRect(node.x - boxW / 2, badgeY - 9, boxW, 18, 6);
                     ctx.fill();
 
-                    ctx.fillStyle = distVal === Infinity ? '#30323D' : '#CDD1C4';
+                    ctx.fillStyle = distVal === Infinity || isLight ? '#30323D' : '#CDD1C4';
                     ctx.fillText(label, node.x, badgeY);
                 }
 
@@ -1303,6 +1306,26 @@ function buildBellmanFordSteps() {
         // ==========================================
         function setupEventListeners() {
             window.addEventListener('resize', resizeCanvas);
+
+            // ライト／ダークモード切り替え（選択をブラウザに保存）
+            const themeToggle = document.getElementById('btnThemeToggle');
+            const applyTheme = (mode) => {
+                const light = mode === 'light';
+                document.body.classList.toggle('light-mode', light);
+                themeToggle.innerHTML = light
+                    ? '<i data-lucide="moon"></i><span>ダーク</span>'
+                    : '<i data-lucide="sun"></i><span>ライト</span>';
+                themeToggle.title = light ? 'ダークモードに切り替え' : 'ライトモードに切り替え';
+                themeToggle.setAttribute('aria-label', themeToggle.title);
+                themeToggle.setAttribute('aria-pressed', String(light));
+                if (window.lucide) lucide.createIcons();
+            };
+            applyTheme(localStorage.getItem('simulator-theme') || 'dark');
+            themeToggle.addEventListener('click', () => {
+                const next = document.body.classList.contains('light-mode') ? 'dark' : 'light';
+                localStorage.setItem('simulator-theme', next);
+                applyTheme(next);
+            });
 
             // グラフ拡大・縮小（中心を基準に表示倍率のみ変更）
             const zoomLevel = document.getElementById('zoomLevel');

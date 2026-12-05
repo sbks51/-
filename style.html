@@ -138,193 +138,101 @@
         }
     }
 
-    /* ===== index.html: custom palette ===== */
+    
+    /* ===== Refined dark interface palette (index page only) ===== */
     :root {
-        color-scheme: dark;
-        --color-accent: #E8C547;
-        --color-bg: #30323D;
-        --color-panel: #4D5061;
-        --color-blue: #5C80BC;
-        --color-light: #CDD1C4;
+        --c-yellow: #E8C547;
+        --c-bg: #30323D;
+        --c-panel: #4D5061;
+        --c-blue: #5C80BC;
+        --c-text: #CDD1C4;
+        --c-line: rgba(205, 209, 196, .22);
     }
+    body { background: var(--c-bg) !important; color: var(--c-text) !important; letter-spacing: .01em; }
+    body > header { background: var(--c-bg) !important; border-bottom: 1px solid var(--c-line) !important; box-shadow: 0 5px 20px rgba(0,0,0,.16) !important; }
+    body > header h1 { color: var(--c-text) !important; }
+    body > header p { color: rgba(205,209,196,.68) !important; }
 
-    body {
-        background-color: var(--color-bg) !important;
-        color: var(--color-light) !important;
+    body .bg-white, body .bg-slate-50, body .bg-slate-100,
+    body [class~="bg-white/95"], body [class~="bg-white/90"],
+    body [class~="bg-slate-100/80"] {
+        background-color: var(--c-panel) !important; color: var(--c-text) !important;
     }
+    body [class~="bg-gradient-to-b"] {
+        background: linear-gradient(145deg, #55596B 0%, #4D5061 72%) !important; color: var(--c-text) !important;
+    }
+    body .rounded-xl, body .rounded-2xl { border-radius: 14px; }
+    body .border-slate-100, body .border-slate-200, body .border-slate-300,
+    body .border-indigo-100, body .border-indigo-200 { border-color: var(--c-line) !important; }
 
-    body .bg-white,
-    body .bg-slate-50,
-    body .bg-slate-100,
-    body .bg-gradient-to-b {
-        background: var(--color-panel) !important;
-        color: var(--color-light) !important;
-    }
+    body .text-slate-800, body .text-slate-700, body .text-slate-600,
+    body .text-slate-500, body .text-slate-400 { color: var(--c-text) !important; }
+    body .text-indigo-700, body .text-indigo-600, body .text-indigo-500,
+    body .text-amber-400 { color: var(--c-yellow) !important; }
+    body .text-indigo-200, body .text-indigo-100 { color: #F2E7B5 !important; }
 
-    body header,
-    body .bg-slate-800 {
-        background-color: var(--color-bg) !important;
-        color: var(--color-light) !important;
+    body .bg-indigo-600, body .bg-indigo-500, body #btnPlayPause,
+    body #btnSaveWeight, body #btnCloseInfoFooter {
+        background: var(--c-blue) !important; color: #fff !important;
+        border-color: transparent !important; box-shadow: 0 3px 9px rgba(20,25,40,.2);
     }
+    body .hover\\:bg-indigo-700:hover, body #btnPlayPause:hover,
+    body #btnSaveWeight:hover, body #btnCloseInfoFooter:hover { background: #6D91C8 !important; }
 
-    body .bg-indigo-600,
-    body .bg-indigo-500 {
-        background-color: var(--color-blue) !important;
-        color: #ffffff !important;
+    body .bg-indigo-50, body .bg-indigo-100,
+    body [class~="bg-indigo-50/40"], body [class~="bg-indigo-50/90"] {
+        background: rgba(92,128,188,.16) !important; color: var(--c-text) !important;
     }
+    body .bg-slate-800 { background: #292B35 !important; color: var(--c-text) !important; }
 
-    body .hover\:bg-indigo-700:hover {
-        background-color: #496bA5 !important;
+    body .bg-emerald-50, body .bg-rose-50, body .bg-amber-50 {
+        background: rgba(205,209,196,.08) !important; border-color: var(--c-line) !important;
     }
+    body .text-emerald-800, body .text-emerald-700, body .text-rose-800,
+    body .text-rose-700, body .text-amber-900 { color: var(--c-text) !important; }
+    body .bg-emerald-500 { background-color: #579B7C !important; }
+    body .bg-rose-500 { background-color: #C87979 !important; }
+    body .bg-amber-400 { background-color: var(--c-yellow) !important; }
+    body .bg-sky-500 { background-color: var(--c-blue) !important; }
 
-    body .bg-indigo-50,
-    body .bg-indigo-50\/40,
-    body .bg-indigo-50\/90 {
-        background-color: rgba(92, 128, 188, 0.2) !important;
-        color: var(--color-light) !important;
-    }
+    body #canvasWrapper { background: #383B47 !important; }
+    body #modeHintBanner { background: rgba(92,128,188,.15) !important; color: var(--c-text) !important; border-bottom: 1px solid var(--c-line) !important; }
+    body #btnClearGraph { color: #E58A8A !important; }
 
-    body .bg-indigo-100,
-    body .hover\:bg-indigo-100:hover {
-        background-color: rgba(92, 128, 188, 0.32) !important;
-    }
+    body .mode-btn { border-radius: 8px !important; }
+    body .mode-btn.active { background: var(--c-yellow) !important; color: var(--c-bg) !important; box-shadow: 0 2px 7px rgba(0,0,0,.18) !important; }
+    body .mode-btn:not(.active) { color: rgba(205,209,196,.78) !important; }
+    body .mode-btn:not(.active):hover, body #btnReset:hover, body #btnPrev:hover,
+    body #btnCancelWeight:hover, body #btnNext:hover { background: rgba(205,209,196,.12) !important; }
 
-    body .bg-slate-900\/50 {
-        background-color: rgba(20, 21, 28, 0.78) !important;
-    }
+    body #btnNext { background: rgba(92,128,188,.18) !important; color: var(--c-text) !important; border-color: rgba(92,128,188,.65) !important; }
+    body #btnReset, body #btnPrev, body #btnCancelWeight { background: rgba(205,209,196,.08) !important; color: var(--c-text) !important; }
+    body #algoSelect, body #presetSelect, body #startNodeSelect, body #goalNodeSelect { color: var(--c-text) !important; }
+    body select option { background: var(--c-panel); color: var(--c-text); }
 
-    body .text-slate-800,
-    body .text-slate-700,
-    body .text-slate-600,
-    body .text-slate-500,
-    body .text-slate-400 {
-        color: var(--color-light) !important;
-    }
+    body #stepTitle { color: var(--c-yellow) !important; }
+    body #stepDescription { color: var(--c-text) !important; }
+    body #distanceTableBody tr { background: rgba(48,50,61,.16); color: var(--c-text) !important; }
+    body #distanceTableBody tr:nth-child(even) { background: rgba(205,209,196,.035); }
+    body #distanceTableBody td { color: var(--c-text) !important; }
+    body #resultSummary { background: var(--c-blue) !important; }
 
-    body .text-indigo-700,
-    body .text-indigo-600,
-    body .text-indigo-500 {
-        color: var(--color-accent) !important;
+    body #weightModal > div, body #infoModal > div {
+        background: var(--c-panel) !important; color: var(--c-text) !important; border-color: var(--c-line) !important;
     }
+    body #weightModal h3, body #infoModal h2, body #infoModal h4 { color: var(--c-text) !important; }
+    body #weightModal p { color: rgba(205,209,196,.72) !important; }
+    body #infoModal .bg-indigo-50, body #infoModal .bg-emerald-50, body #infoModal .bg-amber-50 {
+        background: rgba(205,209,196,.07) !important; border-color: var(--c-line) !important;
+    }
+    body #infoModal h3 { color: var(--c-yellow) !important; }
+    body #infoModal p, body #infoModal li { color: var(--c-text) !important; }
 
-    body .text-indigo-200,
-    body .text-indigo-100 {
-        color: #f4e6a5 !important;
-    }
-
-    body .border-slate-100,
-    body .border-slate-200,
-    body .border-slate-300,
-    body .border-indigo-100,
-    body .border-indigo-200 {
-        border-color: rgba(205, 209, 196, 0.24) !important;
-    }
-
-    body .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
-        border-color: rgba(205, 209, 196, 0.18) !important;
-    }
-
-    body .bg-slate-100 .text-slate-600,
-    body .bg-slate-100 .text-slate-700 {
-        color: var(--color-light) !important;
-    }
-
-    body button,
-    body select,
-    body input {
-        color: inherit;
-    }
-
-    body input,
-    body select {
-        accent-color: var(--color-accent);
-    }
-
-    body input[type="number"] {
-        background-color: var(--color-bg) !important;
-        color: var(--color-light) !important;
-        border-color: rgba(205, 209, 196, 0.35) !important;
-    }
-
-    body .mode-btn.active {
-        background-color: var(--color-accent) !important;
-        color: var(--color-bg) !important;
-    }
-
-    body .mode-btn:not(.active) {
-        color: var(--color-light) !important;
-    }
-
-    body .mode-btn:not(.active):hover,
-    body #btnReset:hover,
-    body #btnPrev:hover,
-    body #btnCancelWeight:hover {
-        background-color: rgba(205, 209, 196, 0.14) !important;
-    }
-
-    body #btnNext {
-        background-color: rgba(92, 128, 188, 0.2) !important;
-        color: var(--color-light) !important;
-        border-color: var(--color-blue) !important;
-    }
-
-    body #btnShowInfo:hover {
-        background-color: rgba(92, 128, 188, 0.2) !important;
-        color: var(--color-accent) !important;
-    }
-
-    body #modeHintBanner {
-        background-color: rgba(92, 128, 188, 0.2) !important;
-        color: var(--color-light) !important;
-        border-color: rgba(92, 128, 188, 0.45) !important;
-    }
-
-    body #stepTitle,
-    body #algoSelect {
-        color: var(--color-accent) !important;
-    }
-
-    body #stepDescription,
-    body #distanceTableBody,
-    body #weightModal h3,
-    body #infoModal h2 {
-        color: var(--color-light) !important;
-    }
-
-    body #resultSummary {
-        background-color: var(--color-blue) !important;
-    }
-
-    body .bg-emerald-50,
-    body .bg-rose-50,
-    body .bg-amber-50 {
-        background-color: rgba(205, 209, 196, 0.1) !important;
-    }
-
-    body .text-emerald-800,
-    body .text-emerald-700,
-    body .text-rose-800,
-    body .text-rose-700,
-    body .text-amber-900 {
-        color: var(--color-light) !important;
-    }
-
-    body .bg-emerald-500 { background-color: #6eaa88 !important; }
-    body .bg-rose-500 { background-color: #c87979 !important; }
-    body .bg-amber-400 { background-color: var(--color-accent) !important; }
-    body .bg-sky-500 { background-color: var(--color-blue) !important; }
-
-    body .text-white { color: #ffffff !important; }
-    body .bg-white\/20 { background-color: rgba(255, 255, 255, 0.16) !important; }
-
-    body ::-webkit-scrollbar-track {
-        background: var(--color-bg);
-    }
-    body ::-webkit-scrollbar-thumb {
-        background: var(--color-blue);
-    }
-    body ::-webkit-scrollbar-thumb:hover {
-        background: var(--color-accent);
-    }
+    body input[type="number"] { background: var(--c-bg) !important; color: var(--c-text) !important; border-color: var(--c-line) !important; }
+    body input[type="range"] { accent-color: var(--c-yellow); }
+    body .bg-white\\/20 { background: rgba(255,255,255,.14) !important; }
+    body ::-webkit-scrollbar-track { background: var(--c-bg); }
+    body ::-webkit-scrollbar-thumb { background: var(--c-blue); border-radius: 8px; }
+    body ::-webkit-scrollbar-thumb:hover { background: var(--c-yellow); }
 
 </style>

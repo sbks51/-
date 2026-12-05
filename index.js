@@ -1297,9 +1297,10 @@ function buildBellmanFordSteps() {
             document.querySelectorAll('.mode-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
                     document.querySelectorAll('.mode-btn').forEach(b => {
-                        b.classList.remove('bg-white', 'text-indigo-600', 'shadow-sm', 'font-semibold');
+                        b.classList.remove('active', 'bg-white', 'text-indigo-600', 'shadow-sm', 'font-semibold');
                         b.classList.add('text-slate-600', 'font-medium');
                     });
+                    btn.classList.add('active');
                     btn.classList.add('bg-white', 'text-indigo-600', 'shadow-sm', 'font-semibold');
                     btn.classList.remove('text-slate-600', 'font-medium');
 

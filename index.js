@@ -880,7 +880,8 @@ function buildBellmanFordSteps() {
             if (state.steps.length === 0 || state.isPlaying) return;
 
             state.isPlaying = true;
-            document.getElementById('playIcon').className = 'fa-solid fa-pause';
+            document.getElementById('playIcon').setAttribute('data-lucide', 'pause');
+            lucide.createIcons();
             document.getElementById('playText').textContent = '一時停止';
             btnPlayPause.classList.replace('bg-indigo-600', 'bg-amber-600');
             btnPlayPause.classList.replace('hover:bg-indigo-700', 'hover:bg-amber-700');
@@ -902,7 +903,8 @@ function buildBellmanFordSteps() {
             state.isPlaying = false;
             clearInterval(state.playTimer);
             state.playTimer = null;
-            document.getElementById('playIcon').className = 'fa-solid fa-play';
+            document.getElementById('playIcon').setAttribute('data-lucide', 'play');
+            lucide.createIcons();
             document.getElementById('playText').textContent = '再生';
             btnPlayPause.classList.replace('bg-amber-600', 'bg-indigo-600');
             btnPlayPause.classList.replace('hover:bg-amber-700', 'hover:bg-indigo-700');

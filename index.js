@@ -1294,7 +1294,6 @@ function buildBellmanFordSteps() {
                 // レイアウト確定後にキャンバス寸法を更新
                 requestAnimationFrame(() => {
                     resizeCanvas();
-                    renderLoop();
                 });
             };
 

@@ -1234,4 +1234,101 @@
         border:1px solid rgba(48,50,61,.18) !important;
     }
 
+
+
+    /* ===== Explicit component overrides for light mode ===== */
+    body.light-mode > main > div:first-child > div:last-child {
+        background:#E8E9E3 !important;
+        color:#30323D !important;
+        border-color:rgba(48,50,61,.18) !important;
+    }
+    body.light-mode > main > div:first-child > div:last-child #btnReset,
+    body.light-mode > main > div:first-child > div:last-child #btnPrev {
+        background:#F4F5F0 !important;
+        color:#30323D !important;
+        border:1px solid rgba(48,50,61,.22) !important;
+    }
+    body.light-mode > main > div:first-child > div:last-child #btnReset *,
+    body.light-mode > main > div:first-child > div:last-child #btnPrev * {
+        color:#30323D !important;
+    }
+    body.light-mode > main > div:first-child > div:last-child #btnPlayPause {
+        background:#5C80BC !important;
+        color:#FFFFFF !important;
+    }
+    body.light-mode > main > div:first-child > div:last-child #btnPlayPause * {
+        color:#FFFFFF !important;
+    }
+    body.light-mode > main > div:first-child > div:last-child #btnNext {
+        background:rgba(92,128,188,.14) !important;
+        color:#30323D !important;
+        border:1px solid rgba(92,128,188,.48) !important;
+    }
+    body.light-mode > main > div:first-child > div:last-child #btnNext * {
+        color:#30323D !important;
+    }
+
+    /* Step explanation card: target its actual structural elements, not Tailwind utility classes. */
+    body.light-mode > main > div:last-child > div:first-child > div:first-child {
+        background:#E8E9E3 !important;
+        color:#30323D !important;
+        border-bottom:1px solid rgba(48,50,61,.16) !important;
+    }
+    body.light-mode > main > div:last-child > div:first-child > div:first-child * {
+        color:#30323D !important;
+    }
+    body.light-mode > main > div:last-child > div:first-child > div:last-child {
+        background:#FAF8EF !important;
+        color:#30323D !important;
+    }
+    body.light-mode > main > div:last-child > div:first-child > div:last-child * {
+        color:#30323D !important;
+    }
+    body.light-mode > main > div:last-child > div:first-child #algoBadge {
+        background:rgba(92,128,188,.16) !important;
+        color:#30323D !important;
+        border:1px solid rgba(92,128,188,.35) !important;
+    }
+
+    /* Distance table card header and cells */
+    body.light-mode > main > div:last-child > div:last-child > div:first-child {
+        background:#E8E9E3 !important;
+        color:#30323D !important;
+        border-bottom:1px solid rgba(48,50,61,.16) !important;
+    }
+    body.light-mode > main > div:last-child > div:last-child > div:first-child * {
+        color:#30323D !important;
+    }
+    body.light-mode > main > div:last-child > div:last-child thead,
+    body.light-mode > main > div:last-child > div:last-child thead tr,
+    body.light-mode > main > div:last-child > div:last-child thead th {
+        background:#E8E9E3 !important;
+        color:#30323D !important;
+    }
+    body.light-mode > main > div:last-child > div:last-child tbody tr {
+        background:#FAF8EF !important;
+        color:#30323D !important;
+    }
+    body.light-mode > main > div:last-child > div:last-child tbody tr:nth-child(even) {
+        background:#F1F0E8 !important;
+    }
+    body.light-mode > main > div:last-child > div:last-child tbody td,
+    body.light-mode > main > div:last-child > div:last-child tbody td * {
+        color:#30323D !important;
+    }
+    body.light-mode #tableSubNote { color:#7B7E87 !important; }
+
+    /* Prevent dark text-on-dark surfaces from utility classes in light mode. */
+    body.light-mode .bg-slate-800,
+    body.light-mode .bg-slate-900,
+    body.light-mode .bg-slate-700 {
+        background:#E8E9E3 !important;
+        color:#30323D !important;
+    }
+    body.light-mode .bg-slate-800 *,
+    body.light-mode .bg-slate-900 *,
+    body.light-mode .bg-slate-700 * {
+        color:#30323D !important;
+    }
+
 </style>

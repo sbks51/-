@@ -545,4 +545,71 @@
         line-height:1.4 !important;
     }
 
+
+    /* ===== Contrast correction: remove pale surfaces behind light text ===== */
+
+    /* Explanation panel: original pale gradient was conflicting with light text */
+    body .bg-gradient-to-b,
+    body [class~="from-indigo-50/40"],
+    body [class~="to-white"] {
+        background:#383B47 !important;
+        color:#CDD1C4 !important;
+    }
+    #stepDescription,
+    #stepTitle {
+        color:#CDD1C4 !important;
+    }
+    #stepTitle { color:#E8C547 !important; }
+
+    /* Start / goal selectors: use dark surfaces consistently */
+    body .bg-emerald-50,
+    body .bg-rose-50,
+    body .bg-amber-50,
+    body .bg-sky-50,
+    body .bg-indigo-50,
+    body [class~="bg-indigo-50/40"],
+    body [class~="bg-indigo-50/90"] {
+        background:#383B47 !important;
+        color:#CDD1C4 !important;
+        border-color:rgba(205,209,196,.24) !important;
+    }
+    body .text-emerald-800,
+    body .text-emerald-700,
+    body .text-rose-800,
+    body .text-rose-700,
+    body .text-amber-900,
+    body .text-sky-800,
+    body .text-indigo-800 {
+        color:#CDD1C4 !important;
+    }
+    body .text-emerald-700,
+    body .text-rose-700 { color:#E8C547 !important; }
+
+    /* Table headers and subtle labels */
+    body thead,
+    body thead tr,
+    body thead th,
+    body .bg-slate-50,
+    body .bg-slate-100 {
+        background:#383B47 !important;
+        color:#CDD1C4 !important;
+    }
+    body .text-slate-400,
+    body .text-slate-500,
+    body .text-slate-600 {
+        color:#CDD1C4 !important;
+    }
+
+    /* Keep modal information panels from reverting to pale surfaces */
+    body #infoModal .bg-indigo-50,
+    body #infoModal .bg-emerald-50,
+    body #infoModal .bg-amber-50,
+    body #weightModal .bg-indigo-50,
+    body #weightModal .bg-emerald-50,
+    body #weightModal .bg-amber-50 {
+        background:#383B47 !important;
+        color:#CDD1C4 !important;
+        border-color:rgba(205,209,196,.22) !important;
+    }
+
 </style>

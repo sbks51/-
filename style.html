@@ -818,4 +818,270 @@
         color:#CDD1C4 !important;
     }
 
+
+
+    /* ===== Light mode palette and component overrides ===== */
+    body.light-mode {
+        --c-yellow:#E8C547;
+        --c-bg:#F4F5F0;
+        --c-panel:#E8E9E3;
+        --c-blue:#5C80BC;
+        --c-text:#30323D;
+        --c-line:rgba(48,50,61,.16);
+        --c-panel-deep:#E8E9E3;
+        --c-graph:#FAF8EF;
+        --c-node:#FFFFFF;
+        --c-muted:#7B7E87;
+        --c-red:#D96C5F;
+        background:var(--c-bg) !important;
+        color:var(--c-text) !important;
+    }
+    body.light-mode > header {
+        background:var(--c-panel) !important;
+        border-bottom:1px solid var(--c-line) !important;
+        box-shadow:0 3px 14px rgba(48,50,61,.07) !important;
+    }
+    body.light-mode > header h1,
+    body.light-mode > header label { color:var(--c-text) !important; }
+    body.light-mode > header p { color:var(--c-muted) !important; }
+    body.light-mode > header select { color:var(--c-text) !important; }
+    body.light-mode > header > div > div:last-child > div {
+        background:#F4F5F0 !important;
+        border-color:var(--c-line) !important;
+    }
+    body.light-mode > header > div > div:first-child > div:first-child {
+        background:var(--c-blue) !important;
+        color:#FFFFFF !important;
+    }
+    body.light-mode #btnShowInfo {
+        color:var(--c-text) !important;
+        background:#F4F5F0 !important;
+        border-color:var(--c-line) !important;
+    }
+    .theme-toggle-btn {
+        display:inline-flex !important;
+        align-items:center !important;
+        justify-content:center !important;
+        gap:7px !important;
+        min-height:40px !important;
+        padding:0 12px !important;
+        border:1px solid var(--c-line) !important;
+        border-radius:10px !important;
+        background:#383B47 !important;
+        color:#CDD1C4 !important;
+        font-size:12px !important;
+        font-weight:700 !important;
+        cursor:pointer !important;
+        white-space:nowrap !important;
+    }
+    .theme-toggle-btn svg { width:16px !important; height:16px !important; }
+    body.light-mode .theme-toggle-btn {
+        background:#F4F5F0 !important;
+        color:var(--c-text) !important;
+        border-color:var(--c-line) !important;
+    }
+    body.light-mode > main { background:var(--c-bg) !important; }
+    body.light-mode > main > div:first-child > div:first-child {
+        background:var(--c-panel) !important;
+        border-color:var(--c-line) !important;
+        box-shadow:0 4px 16px rgba(48,50,61,.06) !important;
+    }
+    body.light-mode .mode-btn:not(.active) {
+        color:var(--c-text) !important;
+        background:transparent !important;
+    }
+    body.light-mode .mode-btn.active {
+        background:var(--c-yellow) !important;
+        color:var(--c-text) !important;
+        box-shadow:0 3px 9px rgba(48,50,61,.10) !important;
+    }
+    body.light-mode > main > div:first-child > div:first-child > div:last-child > div,
+    body.light-mode body div:has(> #startNodeSelect),
+    body.light-mode body div:has(> #goalNodeSelect) {
+        background:#F4F5F0 !important;
+        border-color:var(--c-line) !important;
+        color:var(--c-text) !important;
+    }
+    body.light-mode #startNodeSelect,
+    body.light-mode #goalNodeSelect,
+    body.light-mode #startNodeSelect option,
+    body.light-mode #goalNodeSelect option {
+        background:#F4F5F0 !important;
+        color:var(--c-text) !important;
+        -webkit-text-fill-color:var(--c-text) !important;
+    }
+    body.light-mode > main > div:first-child > div:nth-child(2) {
+        background:var(--c-graph) !important;
+        border-color:var(--c-line) !important;
+        box-shadow:0 4px 16px rgba(48,50,61,.06) !important;
+    }
+    body.light-mode #modeHintBanner {
+        background:#E8E9E3 !important;
+        color:var(--c-text) !important;
+        border-color:var(--c-line) !important;
+    }
+    body.light-mode #modeHintText,
+    body.light-mode #modeHintBanner svg { color:var(--c-text) !important; }
+    body.light-mode #canvasWrapper {
+        background:var(--c-graph) !important;
+    }
+    body.light-mode #graphLegend {
+        background:var(--c-panel) !important;
+        color:var(--c-text) !important;
+        border-top-color:var(--c-line) !important;
+    }
+    body.light-mode #graphLegend > .font-bold,
+    body.light-mode #graphLegend .font-bold.text-indigo-700 {
+        color:var(--c-text) !important;
+    }
+    body.light-mode #graphLegend span { color:var(--c-text) !important; }
+    body.light-mode .zoom-btn,
+    body.light-mode .zoom-reset-btn {
+        background:#F4F5F0 !important;
+        color:var(--c-text) !important;
+        border-color:var(--c-line) !important;
+    }
+    body.light-mode .zoom-btn:hover,
+    body.light-mode .zoom-reset-btn:hover {
+        background:var(--c-blue) !important;
+        color:#FFFFFF !important;
+    }
+    body.light-mode #zoomLevel { color:var(--c-text) !important; }
+    body.light-mode #btnClearGraph { color:var(--c-red) !important; }
+    body.light-mode > main > div:first-child > div:last-child,
+    body.light-mode > main > div:last-child > div {
+        background:var(--c-panel) !important;
+        border-color:var(--c-line) !important;
+        color:var(--c-text) !important;
+        box-shadow:0 4px 16px rgba(48,50,61,.06) !important;
+    }
+    body.light-mode > main > div:last-child > div:first-child > div:first-child,
+    body.light-mode > main > div:last-child > div:last-child > div:first-child {
+        background:#E8E9E3 !important;
+        border-color:var(--c-line) !important;
+        color:var(--c-text) !important;
+    }
+    body.light-mode > main > div:last-child > div:first-child > div:last-child {
+        background:#FAF8EF !important;
+        color:var(--c-text) !important;
+    }
+    body.light-mode #stepTitle { color:#9A7410 !important; }
+    body.light-mode #stepDescription { color:var(--c-text) !important; }
+    body.light-mode #algoBadge {
+        background:rgba(92,128,188,.14) !important;
+        color:#3E5F91 !important;
+        border-color:rgba(92,128,188,.35) !important;
+    }
+    body.light-mode body table,
+    body.light-mode table { color:var(--c-text) !important; }
+    body.light-mode thead tr {
+        background:#E8E9E3 !important;
+        color:var(--c-text) !important;
+    }
+    body.light-mode th,
+    body.light-mode td,
+    body.light-mode tbody td { color:var(--c-text) !important; border-color:var(--c-line) !important; }
+    body.light-mode tbody tr { background:#FAF8EF !important; }
+    body.light-mode tbody tr:nth-child(even) { background:#F1F0E8 !important; }
+    body.light-mode #resultSummary {
+        background:var(--c-blue) !important;
+        color:#FFFFFF !important;
+    }
+    body.light-mode #resultSummary * { color:#FFFFFF !important; }
+    body.light-mode .bg-white,
+    body.light-mode .bg-slate-50,
+    body.light-mode .bg-slate-100 {
+        background-color:var(--c-panel) !important;
+        color:var(--c-text) !important;
+    }
+    body.light-mode .text-slate-800,
+    body.light-mode .text-slate-700,
+    body.light-mode .text-slate-600,
+    body.light-mode .text-slate-500,
+    body.light-mode .text-slate-400 { color:var(--c-text) !important; }
+    body.light-mode .text-indigo-700,
+    body.light-mode .text-indigo-600,
+    body.light-mode .text-indigo-500 { color:#3E5F91 !important; }
+    body.light-mode .bg-indigo-600,
+    body.light-mode .bg-indigo-500 {
+        background:var(--c-blue) !important;
+        color:#FFFFFF !important;
+    }
+    body.light-mode .bg-emerald-50,
+    body.light-mode .bg-rose-50,
+    body.light-mode .bg-indigo-50,
+    body.light-mode [class~="bg-indigo-50/90"] {
+        background:#F4F5F0 !important;
+        color:var(--c-text) !important;
+        border-color:var(--c-line) !important;
+    }
+    body.light-mode .text-emerald-800,
+    body.light-mode .text-emerald-700 { color:#386D56 !important; }
+    body.light-mode .text-rose-800,
+    body.light-mode .text-rose-700 { color:var(--c-red) !important; }
+    body.light-mode .bg-rose-500 { background:var(--c-red) !important; }
+    body.light-mode .bg-emerald-500 { background:#579B7C !important; }
+    body.light-mode .border-slate-100,
+    body.light-mode .border-slate-200,
+    body.light-mode .border-slate-300,
+    body.light-mode .border-indigo-100,
+    body.light-mode .border-indigo-200 { border-color:var(--c-line) !important; }
+    body.light-mode select,
+    body.light-mode input[type="number"] {
+        color:var(--c-text) !important;
+        -webkit-text-fill-color:var(--c-text) !important;
+    }
+    body.light-mode select option { background:#FFFFFF !important; color:var(--c-text) !important; }
+    body.light-mode input[type="number"] {
+        background:#FFFFFF !important;
+        border-color:var(--c-line) !important;
+    }
+    body.light-mode input[type="range"] { accent-color:var(--c-blue) !important; }
+    body.light-mode #weightModal > div,
+    body.light-mode #infoModal > div {
+        background:#FFFFFF !important;
+        color:var(--c-text) !important;
+        border-color:var(--c-line) !important;
+    }
+    body.light-mode #infoModal > div > div:first-child {
+        background:#E8E9E3 !important;
+        color:var(--c-text) !important;
+        border-bottom:1px solid var(--c-line) !important;
+    }
+    body.light-mode #infoModal h2,
+    body.light-mode #infoModal h3,
+    body.light-mode #infoModal h4,
+    body.light-mode #weightModal h3,
+    body.light-mode #infoModal p,
+    body.light-mode #infoModal li,
+    body.light-mode #weightModal p { color:var(--c-text) !important; }
+    body.light-mode #infoModal h3 { color:#3E5F91 !important; }
+    body.light-mode #infoModal .bg-indigo-50,
+    body.light-mode #infoModal .bg-emerald-50,
+    body.light-mode #infoModal .bg-amber-50 {
+        background:#F4F5F0 !important;
+        border-color:var(--c-line) !important;
+    }
+    body.light-mode #weightModal input { color:var(--c-text) !important; }
+    body.light-mode .graph-focus-btn {
+        color:var(--c-text) !important;
+        background:rgba(244,245,240,.82) !important;
+    }
+    body.light-mode #graphPanel.graph-focus-mode {
+        background:var(--c-graph) !important;
+    }
+    body.light-mode #graphPanel.graph-focus-mode .graph-focus-btn {
+        background:rgba(244,245,240,.9) !important;
+        color:var(--c-text) !important;
+    }
+    body.light-mode ::-webkit-scrollbar-track { background:#F4F5F0 !important; }
+    body.light-mode ::-webkit-scrollbar-thumb { background:#7B7E87 !important; }
+    body.light-mode ::-webkit-scrollbar-thumb:hover { background:#5C80BC !important; }
+    body.light-mode .mode-btn.active svg.lucide { color:var(--c-text) !important; }
+
+    @media (max-width:767px) {
+        body > header > div { grid-template-columns:1fr !important; }
+        body > header > div > div:last-child { justify-content:flex-start !important; }
+    }
+
 </style>

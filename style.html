@@ -724,7 +724,8 @@
 
     /* Sidebar mode icons: approximately twice the previous rendered size */
     /* Sidebar tool icons: exactly 80% of the previous 32px size */
-    body .mode-btn > svg.lucide {
+    body .mode-btn > svg.mode-icon,
+    body .mode-btn > svg.lucide.mode-icon {
         display:block !important;
         width:25.6px !important;
         height:25.6px !important;
@@ -733,6 +734,7 @@
         max-width:25.6px !important;
         max-height:25.6px !important;
         flex:0 0 25.6px !important;
+        font-size:25.6px !important;
         stroke-width:2.3 !important;
     }
     body .mode-btn {

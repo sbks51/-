@@ -477,8 +477,11 @@ function fetchRouteAttempt(radius, attemptIndex, generation) {
     routeLoading = false;
     updateSimulation();
     updateEndpointUI();
+    var elevationSummary = '標高取得 ' + Number(res.elevationSampleCount || 0) +
+      '地点・補間 ' + Number(res.elevationInterpolatedNodeCount || 0) +
+      'ノード・未取得 ' + Number(res.elevationUnavailableNodeCount || 0) + 'ノード';
     setStatus('ルートを取得しました。道路区間 ' + graphEdges.length +
-      '本（取得幅：左右' + radius + 'm）。', 'success');
+      '本（取得幅：左右' + radius + 'm）。' + elevationSummary, 'success');
   }
 
   if (routeDataCache[cacheKey]) {

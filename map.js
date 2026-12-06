@@ -4,7 +4,6 @@ var canvas = null;
 var wrapper = null;
 var ctx = null;
 
-// 初期位置（浜松駅周辺）
 var centerLat = 34.7038;
 var centerLng = 137.7347;
 var zoom = 16;
@@ -16,9 +15,14 @@ var graphNodes = {};
 var graphEdges = [];
 var startNodeId = null;
 var goalNodeId = null;
+var startPoint = null;
+var goalPoint = null;
 var clickMode = 'start';
 var optPathNodes = [];
 var shortPathNodes = [];
+var routeLoading = false;
+var routeDataCache = {};
+var routeGeneration = 0;
 
 function setStatus(msg, type) {
   statusEl.textContent = msg;
@@ -33,7 +37,8 @@ function initializeMapApp() {
     initMapUI();
     setTimeout(function() {
       drawMap();
-      loadOsmNetwork();
+      updateEndpointUI();
+      setStatus('出発地を選んでください。地図をクリックすると指定できます。', '');
     }, 150);
   } catch (err) {
     setStatus('起動エラー: ' + err.message, 'error');

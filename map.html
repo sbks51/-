@@ -16,19 +16,24 @@
 
     <div class="sidebar-content">
       <div class="section-box">
-        <div class="section-title">1. エリア移動・OSM道路データ取得</div>
+        <div class="section-title">1. 出発地・目的地</div>
         <div class="search-row">
-          <input type="text" id="placeInput" placeholder="例: 渋谷駅, 静岡大学, 京都駅" />
-          <button type="button" id="searchPlaceBtn">移動</button>
+          <input type="text" id="placeInput" placeholder="例: 渋谷駅、浜松駅、学校名" />
+          <button type="button" id="searchPlaceBtn">地図を移動</button>
         </div>
-        <button type="button" id="fetchOsmBtn" class="btn-primary">現在の地図範囲のOSM道路を取得</button>
-        <div id="fetchStatus" class="status-text">
-          地図を読み込んでいます...
+        <div class="endpoint-card">
+          <div class="endpoint-row"><span class="endpoint-dot start-dot">S</span><div><strong>出発地</strong><div id="startPointText" class="endpoint-value">未設定</div></div></div>
+          <div class="endpoint-row"><span class="endpoint-dot goal-dot">G</span><div><strong>目的地</strong><div id="goalPointText" class="endpoint-value">未設定</div></div></div>
         </div>
         <div class="mode-group">
-          <button type="button" id="modeStart" class="btn-mode active">🟢 スタート(S)指定</button>
-          <button type="button" id="modeGoal" class="btn-mode">🔴 ゴール(G)指定</button>
+          <button type="button" id="modeStart" class="btn-mode active">出発地を選ぶ</button>
+          <button type="button" id="modeGoal" class="btn-mode">目的地を選ぶ</button>
         </div>
+        <button type="button" id="resetRouteBtn" class="btn-reset">2地点をリセット</button>
+        <div id="fetchStatus" class="status-text">
+          出発地を選んでください。地図をクリックすると指定できます。
+        </div>
+        <p class="help-text">地図をドラッグして移動、ホイールまたは＋－で拡大縮小できます。2地点を選ぶと道路データを自動取得します。</p>
       </div>
 
       <div class="section-box">

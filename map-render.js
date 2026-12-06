@@ -128,12 +128,12 @@
             ctx.fill();
           }
 
-          if (startNodeId && graphNodes[startNodeId]) {
-            var spPin = latLngToScreen(graphNodes[startNodeId].lat, graphNodes[startNodeId].lng);
+          if (startPoint) {
+            var spPin = latLngToScreen(startPoint.lat, startPoint.lng);
             drawPin(spPin.x, spPin.y, '#10b981', 'S');
           }
-          if (goalNodeId && graphNodes[goalNodeId]) {
-            var gpPin = latLngToScreen(graphNodes[goalNodeId].lat, graphNodes[goalNodeId].lng);
+          if (goalPoint) {
+            var gpPin = latLngToScreen(goalPoint.lat, goalPoint.lng);
             drawPin(gpPin.x, gpPin.y, '#ef4444', 'G');
           }
         }

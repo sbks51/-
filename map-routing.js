@@ -147,7 +147,8 @@
           optPathNodes = optRes.pathNodes;
           shortPathNodes = shortRes.pathNodes;
 
-          if (optRes.pathNodes.length > 1) {
+          if (optRes.pathNodes.length > 1 && isFinite(optRes.totalCost) &&
+              shortRes.pathNodes.length > 1 && isFinite(shortRes.totalCost)) {
             var optDist = 0;
             for (var a = 0; a < optRes.pathEdges.length; a++) optDist += optRes.pathEdges[a].dist;
             var shortDist = 0;

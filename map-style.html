@@ -65,4 +65,24 @@
     .legend-row { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
     .legend-row:last-child { margin-bottom: 0; }
     .line-sample { width: 22px; height: 4px; display: inline-block; border-radius: 2px; }
+
+    .endpoint-card { display: grid; gap: 8px; margin: 8px 0; padding: 9px; background: #fff; border: 1px solid #e2e8f0; border-radius: 7px; }
+    .endpoint-row { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .endpoint-row > div { min-width: 0; }
+    .endpoint-row strong { display: block; font-size: 0.78rem; }
+    .endpoint-value { color: #64748b; font-size: 0.7rem; overflow-wrap: anywhere; }
+    .endpoint-dot { display: inline-flex; flex: 0 0 27px; width: 27px; height: 27px; border-radius: 50%; align-items: center; justify-content: center; color: #fff; font-weight: bold; font-size: 0.75rem; }
+    .start-dot { background: #10b981; }
+    .goal-dot { background: #ef4444; }
+    button.btn-reset { width: 100%; margin-top: 6px; padding: 7px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; color: #334155; font-size: 0.76rem; cursor: pointer; }
+    button.btn-reset:hover { background: #f1f5f9; }
+    .help-text { margin: 7px 0 0; color: #64748b; font-size: 0.69rem; line-height: 1.45; }
+    @media (max-width: 760px) {
+      body { flex-direction: column-reverse; }
+      .sidebar { width: 100%; height: 43vh; border-right: 0; border-top: 1px solid #cbd5e1; }
+      .map-wrapper { width: 100%; height: 57vh; flex: none; }
+      .sidebar-header { padding: 8px 12px; }
+      .sidebar-header h1 { font-size: 0.9rem; }
+      .sidebar-content { padding: 8px 10px; gap: 7px; }
+    }
 </style>

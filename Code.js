@@ -113,122 +113,94 @@ function serverSearchPlace(query) {
 }
 
 
+
 /**
- * OSM道路データと標高データを取得
- *
- * 引数:
- *   {
- *     south: 南端の緯度,
- *     west: 西端の経度,
- *     north: 北端の緯度,
- *     east: 東端の経度
- *   }
- *
- * 戻り値:
- *   {
- *     ok: true,
- *     nodes: [{id, lat, lng, ele, hasSignal}, ...],
- *     ways: [{id, nodes, tags}, ...]
- *   }
+ * 出発地・目的地を結ぶ帯状範囲からOSM道路データを取得する。
+ * radiusMeters は経路候補帯の半幅。接続できない場合はクライアント側で拡張する。
  */
-function serverFetchMapData(bounds) {
+function serverFetchMapData(route) {
   var startedAt = Date.now();
-
   try {
-    // ----------------------------------------
-    // 1. 範囲の検証
-    // ----------------------------------------
-
-    if (!bounds) {
-      throw new Error('地図範囲が指定されていません。');
+    if (!route || !route.start || !route.goal) {
+      throw new Error('出発地と目的地を指定してください。');
     }
 
-    var south = Number(bounds.south);
-    var west = Number(bounds.west);
-    var north = Number(bounds.north);
-    var east = Number(bounds.east);
+    var sLat = Number(route.start.lat);
+    var sLng = Number(route.start.lng);
+    var gLat = Number(route.goal.lat);
+    var gLng = Number(route.goal.lng);
+    var radius = Number(route.radiusMeters || 500);
 
-    if (
-      !isFinite(south) ||
-      !isFinite(west) ||
-      !isFinite(north) ||
-      !isFinite(east)
-    ) {
-      throw new Error('地図範囲の座標が不正です。');
+    if (![sLat, sLng, gLat, gLng, radius].every(isFinite) ||
+        Math.abs(sLat) > 85 || Math.abs(gLat) > 85 ||
+        Math.abs(sLng) > 180 || Math.abs(gLng) > 180 ||
+        radius < 100 || radius > 3000) {
+      throw new Error('地点または取得範囲の指定が不正です。');
     }
 
-    if (
-      south < -90 || north > 90 ||
-      west < -180 || east > 180 ||
-      south >= north || west >= east
-    ) {
-      throw new Error('地図範囲の指定が正しくありません。');
+    var meanLat = (sLat + gLat) / 2;
+    var meterPerLng = 111320 * Math.cos(meanLat * Math.PI / 180);
+    var meterPerLat = 110540;
+    var sx = sLng * meterPerLng;
+    var sy = sLat * meterPerLat;
+    var gx = gLng * meterPerLng;
+    var gy = gLat * meterPerLat;
+    var dx = gx - sx;
+    var dy = gy - sy;
+    var length = Math.sqrt(dx * dx + dy * dy);
+    var px, py;
+
+    if (length < 1) {
+      px = radius;
+      py = 0;
+    } else {
+      px = -dy / length * radius;
+      py = dx / length * radius;
     }
 
-    var bbox = [
-      south,
-      west,
-      north,
-      east
-    ].join(',');
+    function toLatLng(x, y) {
+      return { lat: y / meterPerLat, lng: x / meterPerLng };
+    }
 
-    // ----------------------------------------
-    // 2. Overpass APIで道路データを取得
-    // ----------------------------------------
+    var corners = [
+      toLatLng(sx + px, sy + py),
+      toLatLng(gx + px, gy + py),
+      toLatLng(gx - px, gy - py),
+      toLatLng(sx - px, sy - py)
+    ];
+    var poly = corners.map(function(p) {
+      return p.lat.toFixed(6) + ' ' + p.lng.toFixed(6);
+    }).join(' ');
 
+    var highwayFilter = '^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service|cycleway|path)$';
     var overpassQuery =
-      '[out:json][timeout:15];' +
+      '[out:json][timeout:20];' +
       '(' +
-        'way["highway"~"^(primary|secondary|tertiary|unclassified|residential|living_street|cycleway|service)$"](' + bbox + ');' +
-        'node["highway"="traffic_signals"](' + bbox + ');' +
+        'way["highway"~"' + highwayFilter + '"](poly:"' + poly + '");' +
+        'node["highway"="traffic_signals"](poly:"' + poly + '");' +
       ');' +
       '(._;>;);' +
       'out body;';
 
-    // タイムアウトの原因調査のため、今回は接続先を1つに限定
-    var overpassUrl =
-      'https://ovp.dresel.systems/api-as/interpreter';
-
-    console.log('Overpass取得開始');
+    var overpassUrl = 'https://ovp.dresel.systems/api-as/interpreter';
+    console.log('Overpass帯状取得開始 radius=' + radius + 'm');
 
     var overpassResponse = UrlFetchApp.fetch(overpassUrl, {
       method: 'post',
-      payload: {
-        data: overpassQuery
-      },
-      headers: {
-        'User-Agent': 'CyclingRouteSimulator/1.0'
-      },
+      payload: { data: overpassQuery },
+      headers: { 'User-Agent': 'CyclingRouteSimulator/1.0' },
       muteHttpExceptions: true
     });
 
-    var overpassStatus = overpassResponse.getResponseCode();
-
-    if (overpassStatus !== 200) {
-      throw new Error(
-        'Overpass APIの応答エラー: HTTP ' + overpassStatus
-      );
+    var status = overpassResponse.getResponseCode();
+    if (status !== 200) {
+      throw new Error('Overpass APIの応答エラー: HTTP ' + status);
     }
 
-    var osmData = JSON.parse(
-      overpassResponse.getContentText()
-    );
-
+    var osmData = JSON.parse(overpassResponse.getContentText());
     if (!osmData || !osmData.elements) {
       throw new Error('OSMデータの形式が正しくありません。');
     }
-
-    console.log(
-      'Overpass取得完了: ' +
-      osmData.elements.length +
-      ' elements / ' +
-      (Date.now() - startedAt) +
-      ' ms'
-    );
-
-    // ----------------------------------------
-    // 3. ノード・道路データを整理
-    // ----------------------------------------
 
     var nodeMap = {};
     var signalMap = {};
@@ -237,50 +209,27 @@ function serverFetchMapData(bounds) {
 
     for (var i = 0; i < osmData.elements.length; i++) {
       var element = osmData.elements[i];
-
       if (element.type === 'node') {
         nodeMap[element.id] = {
           id: element.id,
           lat: element.lat,
           lng: element.lon
         };
-
-        if (
-          element.tags &&
-          element.tags.highway === 'traffic_signals'
-        ) {
+        if (element.tags && element.tags.highway === 'traffic_signals') {
           signalMap[element.id] = true;
         }
-
-      } else if (
-        element.type === 'way' &&
-        element.nodes &&
-        element.nodes.length >= 2
-      ) {
-        var tags = element.tags || {};
-
-        ways.push({
-          id: element.id,
-          nodes: element.nodes,
-          tags: tags
-        });
-
+      } else if (element.type === 'way' && element.nodes && element.nodes.length >= 2) {
+        ways.push({ id: element.id, nodes: element.nodes, tags: element.tags || {} });
         for (var j = 0; j < element.nodes.length; j++) {
           usedNodeIds[element.nodes[j]] = true;
         }
       }
     }
 
-    // 道路に使用されているノードだけを残す
     var nodes = [];
-
     for (var nodeId in usedNodeIds) {
-      if (
-        Object.prototype.hasOwnProperty.call(usedNodeIds, nodeId) &&
-        nodeMap[nodeId]
-      ) {
+      if (Object.prototype.hasOwnProperty.call(usedNodeIds, nodeId) && nodeMap[nodeId]) {
         var node = nodeMap[nodeId];
-
         nodes.push({
           id: node.id,
           lat: node.lat,
@@ -291,188 +240,80 @@ function serverFetchMapData(bounds) {
       }
     }
 
-    if (nodes.length === 0 || ways.length === 0) {
-      throw new Error(
-        'この範囲では道路データが見つかりませんでした。地図を拡大して再取得してください。'
-      );
+    if (!nodes.length || !ways.length) {
+      return { ok: false, error: 'この範囲に道路データがありません。' };
     }
-
-    console.log(
-      '道路データ整理完了: nodes=' +
-      nodes.length +
-      ', ways=' +
-      ways.length
-    );
-
-    // ----------------------------------------
-    // 4. 標高取得用のサンプルを選択
-    // ----------------------------------------
 
     var maxSamples = 35;
     var samples = [];
-
     if (nodes.length <= maxSamples) {
       samples = nodes.slice();
-
     } else {
-      for (var s = 0; s < maxSamples; s++) {
-        var index = Math.floor(
-          s * (nodes.length - 1) / (maxSamples - 1)
-        );
-
-        samples.push(nodes[index]);
+      for (var si = 0; si < maxSamples; si++) {
+        samples.push(nodes[Math.floor(si * (nodes.length - 1) / (maxSamples - 1))]);
       }
     }
 
-    // ----------------------------------------
-    // 5. 国土地理院の標高APIを並列取得
-    // ----------------------------------------
-
-    var elevationRequests = [];
-
-    for (var e = 0; e < samples.length; e++) {
-      var sample = samples[e];
-
-      var elevationUrl =
-        'https://cyberjapandata2.gsi.go.jp/general/dem/scripts/getelevation.php' +
-        '?lon=' + encodeURIComponent(sample.lng) +
-        '&lat=' + encodeURIComponent(sample.lat) +
-        '&outtype=JSON';
-
-      elevationRequests.push({
-        url: elevationUrl,
+    var requests = samples.map(function(sample) {
+      return {
+        url: 'https://cyberjapandata2.gsi.go.jp/general/dem/scripts/getelevation.php' +
+          '?lon=' + encodeURIComponent(sample.lng) +
+          '&lat=' + encodeURIComponent(sample.lat) +
+          '&outtype=JSON',
         method: 'get',
         muteHttpExceptions: true
-      });
-    }
+      };
+    });
 
     var validSamples = [];
-
-    if (elevationRequests.length > 0) {
+    if (requests.length) {
       try {
-        var elevationResponses =
-          UrlFetchApp.fetchAll(elevationRequests);
-
-        for (
-          var r = 0;
-          r < elevationResponses.length;
-          r++
-        ) {
+        var responses = UrlFetchApp.fetchAll(requests);
+        for (var ri = 0; ri < responses.length; ri++) {
           try {
-            var elevationResponse = elevationResponses[r];
-
-            if (elevationResponse.getResponseCode() !== 200) {
-              continue;
-            }
-
-            var elevationData = JSON.parse(
-              elevationResponse.getContentText()
-            );
-
+            if (responses[ri].getResponseCode() !== 200) continue;
+            var elevationData = JSON.parse(responses[ri].getContentText());
             var elevation = Number(elevationData.elevation);
-
-            if (
-              isFinite(elevation) &&
-              elevation > -1000 &&
-              elevation < 10000
-            ) {
+            if (isFinite(elevation) && elevation > -1000 && elevation < 10000) {
               validSamples.push({
-                lat: samples[r].lat,
-                lng: samples[r].lng,
+                lat: samples[ri].lat,
+                lng: samples[ri].lng,
                 ele: elevation
               });
             }
-
-          } catch (individualError) {
-            console.warn(
-              '標高データ解析失敗: ' + individualError
-            );
-          }
+          } catch (ignoreIndividualElevation) {}
         }
-
-      } catch (fetchAllError) {
-        console.warn(
-          '標高データの一括取得に失敗: ' + fetchAllError
-        );
+      } catch (ignoreElevationBatch) {
+        console.warn('標高データの一括取得に失敗: ' + ignoreElevationBatch);
       }
     }
 
-    console.log(
-      '標高取得完了: ' +
-      validSamples.length +
-      '/' +
-      samples.length +
-      ' samples / ' +
-      (Date.now() - startedAt) +
-      ' ms'
-    );
-
-    // ----------------------------------------
-    // 6. 各ノードに標高を割り当てる
-    //    未取得ノードは最も近いサンプルで補間
-    // ----------------------------------------
-
-    if (validSamples.length > 0) {
-      for (var n = 0; n < nodes.length; n++) {
-        var target = nodes[n];
-
-        var nearestElevation = validSamples[0];
+    if (validSamples.length) {
+      for (var ni = 0; ni < nodes.length; ni++) {
+        var target = nodes[ni];
+        var nearest = validSamples[0];
         var minDistance = Infinity;
-
-        for (var v = 0; v < validSamples.length; v++) {
-          var candidate = validSamples[v];
-
+        for (var vi = 0; vi < validSamples.length; vi++) {
+          var candidate = validSamples[vi];
           var latDiff = target.lat - candidate.lat;
-          var lngDiff =
-            (target.lng - candidate.lng) *
-            Math.cos(target.lat * Math.PI / 180);
-
-          var distance =
-            latDiff * latDiff +
-            lngDiff * lngDiff;
-
-          if (distance < minDistance) {
-            minDistance = distance;
-            nearestElevation = candidate;
+          var lngDiff = (target.lng - candidate.lng) * Math.cos(target.lat * Math.PI / 180);
+          var d2 = latDiff * latDiff + lngDiff * lngDiff;
+          if (d2 < minDistance) {
+            minDistance = d2;
+            nearest = candidate;
           }
         }
-
-        target.ele = nearestElevation.ele;
+        target.ele = nearest.ele;
       }
     }
 
-    // 標高が一件も取得できなかった場合は0mとして扱う
-    // （道路データ自体は返す）
-    // nodesの初期値が0なので追加処理は不要
-
-    // ----------------------------------------
-    // 7. 結果を返す
-    // ----------------------------------------
-
-    console.log(
-      'serverFetchMapData完了: ' +
-      (Date.now() - startedAt) +
-      ' ms'
-    );
-
-    return {
-      ok: true,
-      nodes: nodes,
-      ways: ways
-    };
-
+    console.log('serverFetchMapData完了 nodes=' + nodes.length +
+      ' ways=' + ways.length + ' radius=' + radius +
+      ' elapsed=' + (Date.now() - startedAt) + 'ms');
+    return { ok: true, nodes: nodes, ways: ways, radiusMeters: radius };
   } catch (error) {
-    console.error(
-      'serverFetchMapData error: ' +
-      error +
-      '\n経過時間: ' +
-      (Date.now() - startedAt) +
-      ' ms'
-    );
-
-    return {
-      ok: false,
-      error: error.message || String(error)
-    };
+    console.error('serverFetchMapData error: ' + error +
+      '\n経過時間: ' + (Date.now() - startedAt) + ' ms');
+    return { ok: false, error: error.message || String(error) };
   }
 }

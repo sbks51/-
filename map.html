@@ -1,125 +1,23 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>OSM道路網・地形連携 モチベーション経路シミュレーター</title>
-  <?!= include('map-style'); ?>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>地図画面を読み込み中</title>
+  <style>
+    html, body { margin: 0; width: 100%; height: 100%; }
+    body { display: grid; place-items: center; font-family: sans-serif; color: #2E3B40; background: #E4EAF2; }
+  </style>
 </head>
 <body>
-
-  <div class="sidebar" id="controlSheet">
-    <button type="button" id="bottomSheetHandle" class="sheet-handle" aria-expanded="false" aria-controls="sidebarContent" aria-label="操作パネルを展開">
-      <span class="sheet-handle-bar"></span>
-      <span class="sheet-handle-label">上にスワイプして操作項目を表示</span>
-    </button>
-    <div class="sidebar-header">
-      <h1>OSM実道路網・地形連携ルートシミュレーター</h1>
-      <p>OpenStreetMap + 標高データで6要素を自動抽出</p>
-    </div>
-
-    <div class="sidebar-content" id="sidebarContent">
-      <div class="section-box">
-        <div class="section-title">1. 出発地・目的地</div>
-        <div class="map-type-row">
-          <span class="map-type-label">使用する地図</span>
-          <div class="tile-switch">
-            <button type="button" id="tileOsmBtn" class="active">OSM地図</button>
-            <button type="button" id="tileGsiBtn">国土地理院地図</button>
-          </div>
-        </div>
-        <div class="search-row">
-          <input type="text" id="placeInput" placeholder="例: 渋谷駅、浜松駅、学校名" />
-          <button type="button" id="searchPlaceBtn">地図を移動</button>
-        </div>
-        <div class="endpoint-card">
-          <div class="endpoint-row"><span class="endpoint-dot start-dot">S</span><div><strong>出発地</strong><div id="startPointText" class="endpoint-value">未設定</div></div></div>
-          <div class="endpoint-row"><span class="endpoint-dot goal-dot">G</span><div><strong>目的地</strong><div id="goalPointText" class="endpoint-value">未設定</div></div></div>
-        </div>
-        <div class="mode-group">
-          <button type="button" id="modeStart" class="btn-mode active">出発地を選ぶ</button>
-          <button type="button" id="modeGoal" class="btn-mode">目的地を選ぶ</button>
-        </div>
-        <button type="button" id="resetRouteBtn" class="btn-reset">2地点をリセット</button>
-        <div id="fetchStatus" class="status-text">
-          出発地を選んでください。地図をクリックすると指定できます。
-        </div>
-        <p class="help-text">地図をドラッグして移動、ホイールまたは＋－で拡大縮小できます。2地点を選ぶと道路データを自動取得します。</p>
-      </div>
-
-      <div class="section-box">
-        <div class="section-title">2. 6要素のストレス重視度 (α)</div>
-        <div class="slider-item">
-          <div class="slider-header"><span>① 傾斜のきつさ <span class="badge">標高API</span></span><span class="val" id="val-slope">1.5</span></div>
-          <input type="range" id="w-slope" min="0" max="5" step="0.1" value="1.5">
-        </div>
-        <div class="slider-item">
-          <div class="slider-header"><span>② 交通量の多さ <span class="badge">OSM highway</span></span><span class="val" id="val-traffic">1.5</span></div>
-          <input type="range" id="w-traffic" min="0" max="5" step="0.1" value="1.5">
-        </div>
-        <div class="slider-item">
-          <div class="slider-header"><span>③ 道路幅の狭さ <span class="badge">OSM width/lanes</span></span><span class="val" id="val-width">1.0</span></div>
-          <input type="range" id="w-width" min="0" max="5" step="0.1" value="1.0">
-        </div>
-        <div class="slider-item">
-          <div class="slider-header"><span>④ 自転車レーン無 <span class="badge">OSM cycleway</span></span><span class="val" id="val-bikelane">1.5</span></div>
-          <input type="range" id="w-bikelane" min="0" max="5" step="0.1" value="1.5">
-        </div>
-        <div class="slider-item">
-          <div class="slider-header"><span>⑤ 路面状況の悪さ <span class="badge">OSM surface</span></span><span class="val" id="val-surface">1.0</span></div>
-          <input type="range" id="w-surface" min="0" max="5" step="0.1" value="1.0">
-        </div>
-        <div class="slider-item">
-          <div class="slider-header"><span>⑥ 信号の有無 <span class="badge">OSM signals</span></span><span class="val" id="val-signal">1.5</span></div>
-          <input type="range" id="w-signal" min="0" max="5" step="0.1" value="1.5">
-        </div>
-        <div class="btn-group">
-          <button type="button" class="btn-sub" id="presetShortest">最短距離 (α=0)</button>
-          <button type="button" class="btn-sub" id="presetSafety">安全・坂回避</button>
-          <button type="button" class="btn-sub" id="presetSpeed">信号回避重視</button>
-        </div>
-      </div>
-
-      <div class="section-box">
-        <div class="section-title">3. ダイクストラ法による探索結果</div>
-        <div class="result-grid">
-          <div class="metric-card"><div class="m-label">選択ルートの実距離</div><div class="m-val" id="resDist">- m</div></div>
-          <div class="metric-card"><div class="m-label">心理的コスト合計</div><div class="m-val" id="resCost" style="color:#2563eb;">-</div></div>
-        </div>
-        <div id="routeCompareText" style="font-size:0.74rem; margin-top:6px; color:#475569;"></div>
-      </div>
-
-      <div class="section-box">
-        <div class="section-title">選択区間のOSM属性・標高データ</div>
-        <div id="roadInfo" class="road-detail">地図上の道路線をクリックすると、その区間の6要素の負荷値と心理コストが表示されます。</div>
-      </div>
-    </div>
-  </div>
-
-  <div class="map-wrapper" id="mapWrapper">
-    <div class="map-top-controls">
-      <div class="zoom-controls">
-        <button type="button" id="zoomInBtn" title="拡大">＋</button>
-        <button type="button" id="zoomOutBtn" title="縮小">－</button>
-      </div>
-      <div class="location-controls">
-        <button type="button" id="locateMeBtn">再取得</button>
-        <span id="currentLocationInfo">未取得</span>
-        <span id="currentHeadingDisplay" aria-live="polite">方位：取得待ち</span>
-      </div>
-    </div>
-    <canvas id="mapCanvas"></canvas>
-    <div class="map-overlay-legend">
-      <div class="legend-row"><span class="line-sample" style="background:#2563eb; height:6px;"></span> <b>最適モチベーション経路</b></div>
-      <div class="legend-row"><span class="line-sample" style="border-top:2px dashed #475569;"></span> 物理的最短経路（比較用）</div>
-      <div class="legend-row"><span class="line-sample" style="background:#94a3b8;"></span> 道路ネットワーク</div>
-    </div>
-  </div>
-
-  <script src="https://cdn.jsdelivr.net/gh/sbks51/-@2831b6e3d48e484ce3882d5de6e7bf359709b508/map-geo.js"></script>
-<script src="https://cdn.jsdelivr.net/gh/sbks51/-@71eb87b8d6668e67af601edc91354445b2275587/map-render.js"></script>
-<script src="https://cdn.jsdelivr.net/gh/sbks51/-@8380d5060a0905f0bee125aa9d01c91ac96f2b3f/map-routing.js"></script>
-<script src="https://cdn.jsdelivr.net/gh/sbks51/-@7e943f3ccb4d225735dca2db3c7eb77f657de353/map-ui.js"></script>
-<script src="https://cdn.jsdelivr.net/gh/sbks51/-@76fd6af54965bf6b4369c27e36ae8be99e5ff61b/map.js"></script>
+  <p>画面を読み込んでいます…</p>
+  <script>
+    (function () {
+      var target = window.matchMedia('(max-width: 760px)').matches
+        ? 'map-mobile'
+        : 'map-PC';
+      window.location.replace('?page=' + target);
+    })();
+  </script>
 </body>
 </html>

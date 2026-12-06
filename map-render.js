@@ -165,7 +165,12 @@
             if (typeof currentHeading === 'number' && isFinite(currentHeading)) {
               ctx.save();
               ctx.translate(cp.x, cp.y);
-              // 地図自体が端末方位に追従するため、進行方向は画面上方に固定する。
+              // 矢印は地図の向きに対する端末の相対方位を示す。
+              // ±15度以内では矢印だけが動き、範囲を超えると地図が追従して矢印が上に戻る。
+              var appliedBearing = (typeof mapBearingHeading === 'number' && isFinite(mapBearingHeading))
+                ? mapBearingHeading : 0;
+              var arrowDelta = ((currentHeading - appliedBearing + 540) % 360) - 180;
+              ctx.rotate(arrowDelta * Math.PI / 180);
               ctx.beginPath();
               ctx.moveTo(0, -34);
               ctx.lineTo(-9, -10);

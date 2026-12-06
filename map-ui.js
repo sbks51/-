@@ -515,18 +515,22 @@ function initMapUI() {
   });
   window.addEventListener('mouseup', function() { isDragging = false; });
 
+  var previousTouchAngle = null;
+
   canvas.addEventListener('touchstart', function(e) {
     if (e.touches.length === 1) {
       isDragging = true;
       dragMoved = false;
       lastMouseX = e.touches[0].clientX;
       lastMouseY = e.touches[0].clientY;
+      initialPinchDist = null;
+      previousTouchAngle = null;
     } else if (e.touches.length === 2) {
       isDragging = false;
-      initialPinchDist = Math.hypot(
-        e.touches[0].clientX - e.touches[1].clientX,
-        e.touches[0].clientY - e.touches[1].clientY
-      );
+      var touchDx = e.touches[1].clientX - e.touches[0].clientX;
+      var touchDy = e.touches[1].clientY - e.touches[0].clientY;
+      initialPinchDist = Math.hypot(touchDx, touchDy);
+      previousTouchAngle = Math.atan2(touchDy, touchDx) * 180 / Math.PI;
     }
   }, { passive: false });
 
@@ -541,19 +545,34 @@ function initMapUI() {
       panMapByScreenDelta(dx, dy);
       drawMap();
     } else if (e.touches.length === 2 && initialPinchDist) {
-      var currentDist = Math.hypot(
-        e.touches[0].clientX - e.touches[1].clientX,
-        e.touches[0].clientY - e.touches[1].clientY
-      );
+      var touchDx = e.touches[1].clientX - e.touches[0].clientX;
+      var touchDy = e.touches[1].clientY - e.touches[0].clientY;
+      var currentDist = Math.hypot(touchDx, touchDy);
+      var currentAngle = Math.atan2(touchDy, touchDx) * 180 / Math.PI;
+
+      // 2本指のひねり操作で地図を回転する。
+      if (previousTouchAngle !== null) {
+        var angleDelta = ((currentAngle - previousTouchAngle + 540) % 360) - 180;
+        if (Math.abs(angleDelta) > 0.15) {
+          if (typeof mapBearingHeading !== 'number' || !isFinite(mapBearingHeading)) {
+            mapBearingHeading = 0;
+          }
+          mapBearingHeading = (mapBearingHeading + angleDelta + 360) % 360;
+          manualMapRotation = true;
+          drawMap();
+        }
+      }
+      previousTouchAngle = currentAngle;
+
+      // 回転と同時に、従来どおり2本指の開閉で拡大・縮小する。
       var scale = currentDist / initialPinchDist;
-      if (zoomCooldown) return;
-      if (scale > 1.2 && zoom < 18) {
+      if (!zoomCooldown && scale > 1.2 && zoom < 18) {
         zoom++;
         drawMap();
         initialPinchDist = currentDist;
         zoomCooldown = true;
         setTimeout(function() { zoomCooldown = false; }, 250);
-      } else if (scale < 0.8 && zoom > 11) {
+      } else if (!zoomCooldown && scale < 0.8 && zoom > 11) {
         zoom--;
         drawMap();
         initialPinchDist = currentDist;
@@ -564,7 +583,10 @@ function initMapUI() {
   }, { passive: false });
 
   canvas.addEventListener('touchend', function(e) {
-    if (e.touches.length < 2) initialPinchDist = null;
+    if (e.touches.length < 2) {
+      initialPinchDist = null;
+      previousTouchAngle = null;
+    }
     if (e.touches.length === 0) isDragging = false;
   });
 

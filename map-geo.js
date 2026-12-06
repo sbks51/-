@@ -28,8 +28,8 @@
 
         // 現在の端末方位に合わせて、地図を北から反時計回りに回転させる。
         function getMapBearingRadians() {
-          return (typeof currentHeading === 'number' && isFinite(currentHeading))
-            ? currentHeading * Math.PI / 180
+          return (typeof mapBearingHeading === 'number' && isFinite(mapBearingHeading))
+            ? mapBearingHeading * Math.PI / 180
             : 0;
         }
 

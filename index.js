@@ -897,14 +897,15 @@
                 stopPlayback();
                 state.nodes = [];
                 state.edges = [];
-                state.steps = [];
+                state.edgeSourceNode = null;
+                state.draggingNode = null;
+                state.hoveredNode = null;
+                state.hoveredEdge = null;
+                state.currentStepIndex = 0;
                 updateNodeSelectors();
-                distanceTableBody.innerHTML = '';
-                resultSummary.classList.add('hidden');
+                generateSteps();
                 stepTitle.textContent = 'グラフが空です';
                 stepDescription.textContent = '「頂点追加」モードで頂点を作成するか、右上のプリセットを選択してください。';
-                stepCounter.textContent = '0 / 0';
-                requestGraphRender();
             });
 
             // アルゴリズム・プリセット・始点・終点変更
@@ -964,11 +965,14 @@
             document.getElementById('btnCancelWeight').addEventListener('click', closeWeightModal);
             document.getElementById('btnSaveWeight').addEventListener('click', () => {
                 if (state.editingEdge) {
-                    const val = parseInt(weightInput.value, 10);
-                    if (!isNaN(val) && val >= 1) {
-                        state.editingEdge.weight = val;
-                        generateSteps();
+                    if (!weightInput.checkValidity()) {
+                        weightInput.reportValidity();
+                        return;
                     }
+                    const val = Number(weightInput.value);
+                    if (!Number.isInteger(val) || val < 1 || val > 999) return;
+                    state.editingEdge.weight = val;
+                    generateSteps();
                 }
                 closeWeightModal();
             });

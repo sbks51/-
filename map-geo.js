@@ -26,7 +26,7 @@
           return { lat: lat, lng: lng };
         }
 
-        // 現在の端末方位に合わせて、地図を北から反時計回りに回転させる。
+        // MapLibreの投影を使い、ベース地図と経路オーバーレイの座標を一致させる。
         function getMapBearingRadians() {
           return (typeof mapBearingHeading === 'number' && isFinite(mapBearingHeading))
             ? mapBearingHeading * Math.PI / 180
@@ -34,13 +34,16 @@
         }
 
         function latLngToScreen(lat, lng) {
+          if (mapLibreMap && mapLibreReady) {
+            var p = mapLibreMap.project([lng, lat]);
+            return { x: p.x, y: p.y };
+          }
           var cWorld = latLngToWorld(centerLat, centerLng, zoom);
           var pWorld = latLngToWorld(lat, lng, zoom);
           var dx = pWorld.x - cWorld.x;
           var dy = pWorld.y - cWorld.y;
           var angle = getMapBearingRadians();
-          var cos = Math.cos(angle);
-          var sin = Math.sin(angle);
+          var cos = Math.cos(angle), sin = Math.sin(angle);
           return {
             x: canvas.width / 2 + dx * cos + dy * sin,
             y: canvas.height / 2 - dx * sin + dy * cos
@@ -48,22 +51,32 @@
         }
 
         function screenToLatLng(sx, sy) {
+          if (mapLibreMap && mapLibreReady) {
+            var ll = mapLibreMap.unproject([sx, sy]);
+            return { lat: ll.lat, lng: ll.lng };
+          }
           var cWorld = latLngToWorld(centerLat, centerLng, zoom);
-          var dx = sx - canvas.width / 2;
-          var dy = sy - canvas.height / 2;
+          var dx = sx - canvas.width / 2, dy = sy - canvas.height / 2;
           var angle = getMapBearingRadians();
-          var cos = Math.cos(angle);
-          var sin = Math.sin(angle);
+          var cos = Math.cos(angle), sin = Math.sin(angle);
           var worldDx = dx * cos - dy * sin;
           var worldDy = dx * sin + dy * cos;
           return worldToLatLng(cWorld.x + worldDx, cWorld.y + worldDy, zoom);
         }
 
         function panMapByScreenDelta(dx, dy) {
+          if (mapLibreMap && mapLibreReady) {
+            var next = mapLibreMap.unproject([
+              canvas.width / 2 - dx,
+              canvas.height / 2 - dy
+            ]);
+            centerLat = Math.max(-85, Math.min(85, next.lat));
+            centerLng = next.lng;
+            return;
+          }
           var cWorld = latLngToWorld(centerLat, centerLng, zoom);
           var angle = getMapBearingRadians();
-          var cos = Math.cos(angle);
-          var sin = Math.sin(angle);
+          var cos = Math.cos(angle), sin = Math.sin(angle);
           var worldDx = dx * cos - dy * sin;
           var worldDy = dx * sin + dy * cos;
           var nextCenter = worldToLatLng(cWorld.x - worldDx, cWorld.y - worldDy, zoom);

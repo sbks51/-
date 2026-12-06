@@ -207,8 +207,19 @@ function enableHeadingTracking() {
       }
       if (heading === null || !isFinite(heading)) return;
       currentHeading = (heading + 360) % 360;
+
+      // 最後に地図が追従した方角から15度を超えた場合だけ回転を更新する。
+      if (mapBearingHeading === null || typeof mapBearingHeading !== 'number') {
+        mapBearingHeading = currentHeading;
+      } else {
+        var headingDelta = ((currentHeading - mapBearingHeading + 540) % 360) - 180;
+        if (Math.abs(headingDelta) >= 15) {
+          mapBearingHeading = currentHeading;
+        }
+      }
+
       drawMap();
-      report('方位を取得しました。青い矢印が端末の向きです。', 'success');
+      report('方位を取得しました。15度以内の変化では地図は回転しません。', 'success');
     }
 
     window.addEventListener('deviceorientation', handleOrientation, true);

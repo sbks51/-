@@ -54,7 +54,7 @@
 
         function calcEdgeWeight(edge, w, directionFromId) {
           var slopeFactor = edge.slope;
-          if (directionFromId && edge.eleDiff !== undefined) {
+          if (directionFromId && edge.elevationAvailable && edge.eleDiff !== null) {
             var isUphill = (directionFromId === edge.from && edge.eleDiff > 0) ||
                            (directionFromId === edge.to && edge.eleDiff < 0);
             if (!isUphill) slopeFactor = slopeFactor * 0.4;
@@ -173,7 +173,11 @@
           var lines = [
             '【道路名】 ' + edge.name,
             '実距離: ' + Math.round(edge.dist) + ' m ／ 心理コスト: ' + Math.round(cost) + ' (' + ratio + '倍)',
-            '① 傾斜: ' + edge.gradePct.toFixed(1) + '% (負荷 ' + Math.round(edge.slope * 100) + '%)',
+            '① 傾斜: ' + (edge.elevationAvailable
+              ? edge.gradePct.toFixed(1) + '% (負荷 ' + Math.round(edge.slope * 100) + '%)'
+              : '標高データ不足（傾斜は未評価）'),
+            '標高値: ' + (edge.elevationSource === 'sample' ? '取得地点の値' :
+              (edge.elevationAvailable ? '周辺地点からの補間値' : '未取得')),
             '② 交通量負荷: ' + Math.round(edge.traffic * 100) + '% ／ ③ 狭さ負荷: ' + Math.round(edge.width * 100) + '%',
             '④ 自転車レーン: ' + (edge.bikelane === 0 ? 'あり' : 'なし') + ' ／ ⑤ 路面負荷: ' + Math.round(edge.surface * 100) + '%',
             '⑥ 信号: ' + (edge.signal > 0 ? 'あり' : 'なし') + ' (highway=' + (edge.tags.highway || '-') + ')'

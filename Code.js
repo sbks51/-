@@ -187,7 +187,7 @@ function serverFetchMapData(bounds) {
 
     // タイムアウトの原因調査のため、今回は接続先を1つに限定
     var overpassUrl =
-      'https://overpass-api.de/api/interpreter';
+      'https://ovp.dresel.systems/api-as/interpreter';
 
     console.log('Overpass取得開始');
 

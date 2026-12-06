@@ -32,11 +32,30 @@ function setStatus(msg, type) {
   statusEl.className = 'status-text' + (type ? ' ' + type : '');
 }
 
+function removeLegacyHeadingControls() {
+  // 旧版HTMLに残った独立方位ボタンを、初期化前にDOMから除去する。
+  var legacyButton = document.getElementById('startHeadingBtn');
+  if (legacyButton) legacyButton.remove();
+
+  // IDが異なる旧版ボタンも、表示文言で特定して除去する。
+  var buttons = document.querySelectorAll('button');
+  for (var i = buttons.length - 1; i >= 0; i--) {
+    var label = (buttons[i].textContent || '').replace(/\\s+/g, '').trim();
+    if (label === '向きを表示' || label === '方位を表示') {
+      buttons[i].remove();
+    }
+  }
+
+  var legacyInfo = document.getElementById('currentHeadingInfo');
+  if (legacyInfo) legacyInfo.remove();
+}
+
 function initializeMapApp() {
   try {
     canvas = document.getElementById('mapCanvas');
     wrapper = document.getElementById('mapWrapper');
     ctx = canvas.getContext('2d');
+    removeLegacyHeadingControls();
     initMapUI();
     setTimeout(function() {
       drawMap();

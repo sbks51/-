@@ -1,5 +1,5 @@
 // 道路評価・重み計算・最短経路探索
-        function evaluateOsmTags(tags, hasSignalEnd) {
+        function evaluateOsmTags(tags) {
           tags = tags || {};
           var hw = tags.highway || 'unclassified';
 
@@ -65,9 +65,7 @@
             surfaceStress = 0.9;
           }
 
-          // 信号ノードがOSMに登録されている場合のみ「あり」とし、未登録は不明とする。
-          var signalStress = hasSignalEnd ? 1.0 : null;
-
+          // 信号負荷は道路区間ではなく、経路が到着する交差点ノード側で評価する。
           return {
             traffic: traffic,
             trafficSource: 'highway',
@@ -77,8 +75,8 @@
             bikelaneSource: bikelane === null ? 'unknown' : 'osm',
             surface: surfaceStress,
             surfaceSource: surfaceStress === null ? 'unknown' : 'osm',
-            signal: signalStress,
-            signalSource: hasSignalEnd ? 'osm_node' : 'unknown'
+            signal: null,
+            signalSource: 'destination_node'
           };
         }
 
@@ -102,13 +100,21 @@
                            (directionFromId === edge.to && edge.eleDiff < 0);
             if (!isUphill) slopeFactor = slopeFactor * 0.4;
           }
+          var destinationId = directionFromId
+            ? (directionFromId === edge.from ? edge.to : edge.from)
+            : null;
+          var destinationNode = destinationId !== null ? graphNodes[destinationId] : null;
+          var signalStress = destinationNode
+            ? (destinationNode.hasSignal ? 1.0 : unknownStress)
+            : unknownStress;
+
           var stressSum =
             w.slope * slopeFactor +
             w.traffic * (edge.traffic === null ? unknownStress : edge.traffic) +
             w.width * (edge.width === null ? unknownStress : edge.width) +
             w.bikelane * (edge.bikelane === null ? unknownStress : edge.bikelane) +
             w.surface * (edge.surface === null ? unknownStress : edge.surface) +
-            w.signal * (edge.signal === null ? unknownStress : edge.signal);
+            w.signal * signalStress;
           return edge.dist * (1 + stressSum);
         }
 
@@ -211,8 +217,19 @@
 
         function showRoadDetail(edge) {
           var w = getWeights();
-          var cost = calcEdgeWeight(edge, w);
-          var ratio = (cost / edge.dist).toFixed(2);
+          var forwardCost = edge.forwardAllowed
+            ? calcEdgeWeight(edge, w, edge.from) : null;
+          var backwardCost = edge.backwardAllowed
+            ? calcEdgeWeight(edge, w, edge.to) : null;
+          var directionalCosts = [];
+          if (forwardCost !== null) {
+            directionalCosts.push('記録順方向 ' + Math.round(forwardCost) +
+              ' (' + (forwardCost / edge.dist).toFixed(2) + '倍)');
+          }
+          if (backwardCost !== null) {
+            directionalCosts.push('逆方向 ' + Math.round(backwardCost) +
+              ' (' + (backwardCost / edge.dist).toFixed(2) + '倍)');
+          }
           function formatStress(value) {
             return value === null || value === undefined
               ? '不明（中立値50%で計算）'
@@ -227,7 +244,8 @@
             (edge.signal > 0 ? 'あり（OSM登録）' : 'なし');
           var lines = [
             '【道路名】 ' + edge.name,
-            '実距離: ' + Math.round(edge.dist) + ' m ／ 心理コスト: ' + Math.round(cost) + ' (' + ratio + '倍)',
+            '実距離: ' + Math.round(edge.dist) + ' m',
+            '方向別心理コスト: ' + (directionalCosts.length ? directionalCosts.join(' ／ ') : '通行不可'),
             '① 傾斜: ' + (edge.elevationAvailable
               ? edge.gradePct.toFixed(1) + '% (負荷 ' + Math.round(edge.slope * 100) + '%)'
               : '標高データ不足（中立値50%で計算）'),
@@ -238,7 +256,10 @@
               (source.width === 'width' ? '道路幅' :
                source.width === 'lanes' ? '車線数' : '道路種別から推定') + '）',
             '④ 自転車レーン: ' + bikeLaneText + ' ／ ⑤ 路面: ' + surfaceText,
-            '⑥ 信号: ' + signalText,
+            '⑥ 信号: 順方向到着先 ' +
+              (graphNodes[edge.to] && graphNodes[edge.to].hasSignal ? 'あり（OSM登録）' : '不明（OSM未登録）') +
+              ' ／ 逆方向到着先 ' +
+              (graphNodes[edge.from] && graphNodes[edge.from].hasSignal ? 'あり（OSM登録）' : '不明（OSM未登録）'),
             '不明な要素は中立値50%として計算しています。'
           ];
           document.getElementById('roadInfo').textContent = lines.join('\n');

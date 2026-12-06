@@ -331,18 +331,22 @@ function getBicycleWayDirection(tags) {
   });
 
   var generalOneway = String(tags.oneway || '').toLowerCase();
+  var isRoundabout = String(tags.junction || '').toLowerCase() === 'roundabout';
+
+  if (generalOneway === '-1') {
+    return hasOppositeCycleway
+      ? { forward: true, backward: true }
+      : { forward: false, backward: true };
+  }
+
   var isOneWay = ['yes', '1', 'true'].indexOf(generalOneway) !== -1 ||
-    (String(tags.junction || '').toLowerCase() === 'roundabout' &&
-     ['no', '0', 'false'].indexOf(generalOneway) === -1);
+    (isRoundabout && ['no', '0', 'false'].indexOf(generalOneway) === -1);
 
   if (isOneWay && hasOppositeCycleway) {
     return { forward: true, backward: true };
   }
   if (isOneWay) {
     return { forward: true, backward: false };
-  }
-  if (generalOneway === '-1') {
-    return { forward: false, backward: true };
   }
 
   return { forward: true, backward: true };

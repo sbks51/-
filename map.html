@@ -31,31 +31,25 @@
     <h2>地図画面を開いています</h2>
     <p id="message">端末に合った画面へ自動で移動します。</p>
     <div class="actions">
-      <a id="pcLink" href="<?= appUrl ?>?page=map-PC">PC版を開く</a>
-      <a id="mobileLink" href="<?= appUrl ?>?page=map-mobile">スマホ版を開く</a>
+      <a id="pcLink" href="?page=map-PC">PC版を開く</a>
+      <a id="mobileLink" href="?page=map-mobile">スマホ版を開く</a>
     </div>
     <div id="diagnostic"></div>
   </main>
   <script>
     (function () {
-      var appUrl = '<?= appUrl ?>';
       var isMobile = window.matchMedia('(max-width: 760px)').matches;
       var target = isMobile ? 'map-mobile' : 'map-PC';
-      var destination = appUrl + '?page=' + target;
-      var message = document.getElementById('message');
-      var diagnostic = document.getElementById('diagnostic');
+      var baseUrl = window.location.href.split('?')[0].split('#')[0];
+      var destination = baseUrl + '?page=' + target;
 
-      document.getElementById('pcLink').href = appUrl + '?page=map-PC';
-      document.getElementById('mobileLink').href = appUrl + '?page=map-mobile';
+      document.getElementById('pcLink').href = baseUrl + '?page=map-PC';
+      document.getElementById('mobileLink').href = baseUrl + '?page=map-mobile';
 
-      if (!appUrl || appUrl.indexOf('https://') !== 0) {
-        message.textContent = 'WebアプリURLを取得できません。Code.jsのデプロイ状態を確認してください。';
-        diagnostic.textContent = '取得したURL: ' + String(appUrl);
-        return;
-      }
-
-      message.textContent = (isMobile ? 'スマホ版' : 'PC版') + 'へ移動します。移動しない場合は下のリンクを押してください。';
-      diagnostic.textContent = '移動先: ' + destination;
+      document.getElementById('message').textContent =
+        (isMobile ? 'スマホ版' : 'PC版') +
+        'へ移動します。移動しない場合は下のリンクを押してください。';
+      document.getElementById('diagnostic').textContent = '移動先: ' + destination;
 
       window.setTimeout(function () {
         window.location.href = destination;

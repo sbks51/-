@@ -63,16 +63,38 @@ function applyViewportLabelAlignment() {
   });
 }
 
+var lastSyncedMapView = null;
+
 function syncVectorMapView() {
   if (!mapLibreMap || !mapLibreReady) return;
-  var bearing = (typeof mapBearingHeading === 'number' && isFinite(mapBearingHeading))
-    ? mapBearingHeading : 0;
-  mapLibreMap.jumpTo({
-    center: [centerLng, centerLat],
+
+  var nextView = {
+    lat: centerLat,
+    lng: centerLng,
     zoom: Math.max(0, zoom - 1),
-    bearing: bearing,
+    bearing: (typeof mapBearingHeading === 'number' && isFinite(mapBearingHeading))
+      ? mapBearingHeading : 0
+  };
+
+  if (lastSyncedMapView) {
+    var bearingDelta = Math.abs(
+      ((nextView.bearing - lastSyncedMapView.bearing + 540) % 360) - 180
+    );
+    var unchanged =
+      Math.abs(nextView.lat - lastSyncedMapView.lat) < 0.0000001 &&
+      Math.abs(nextView.lng - lastSyncedMapView.lng) < 0.0000001 &&
+      Math.abs(nextView.zoom - lastSyncedMapView.zoom) < 0.001 &&
+      bearingDelta < 0.1;
+    if (unchanged) return;
+  }
+
+  mapLibreMap.jumpTo({
+    center: [nextView.lng, nextView.lat],
+    zoom: nextView.zoom,
+    bearing: nextView.bearing,
     pitch: 0
   });
+  lastSyncedMapView = nextView;
 }
 
 function setBaseMapStyle(type) {
@@ -80,6 +102,7 @@ function setBaseMapStyle(type) {
   if (!mapLibreMap) return;
   var style = type === 'gsi' ? getGsiRasterStyle() : OPENFREEMAP_STYLE;
   mapLibreReady = false;
+  lastSyncedMapView = null;
   mapLibreMap.setStyle(style);
 }
 

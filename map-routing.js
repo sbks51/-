@@ -104,9 +104,8 @@
             ? (directionFromId === edge.from ? edge.to : edge.from)
             : null;
           var destinationNode = destinationId !== null ? graphNodes[destinationId] : null;
-          var signalStress = destinationNode
-            ? (destinationNode.hasSignal ? 1.0 : unknownStress)
-            : unknownStress;
+          // OSMで確認できた信号だけを加算する。未登録は「信号なし」と断定せず、加算対象外にする。
+          var signalStress = destinationNode && destinationNode.hasSignal ? 1.0 : 0.0;
 
           var stressSum =
             w.slope * slopeFactor +
@@ -266,7 +265,7 @@
               (graphNodes[edge.to] && graphNodes[edge.to].hasSignal ? 'あり（OSM登録）' : '不明（OSM未登録）') +
               ' ／ 逆方向到着先 ' +
               (graphNodes[edge.from] && graphNodes[edge.from].hasSignal ? 'あり（OSM登録）' : '不明（OSM未登録）'),
-            '不明な要素は中立値50%として計算しています。'
+            '不明な連続要素は中立値50%、信号はOSM登録分のみ加算しています。'
           ];
           document.getElementById('roadInfo').textContent = lines.join('\n');
         }

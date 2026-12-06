@@ -19,6 +19,7 @@ var startPoint = null;
 var goalPoint = null;
 var currentLocation = null;
 var currentHeading = null;
+var mapBearingHeading = null;
 var headingTracking = false;
 var clickMode = 'start';
 var optPathNodes = [];

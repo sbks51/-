@@ -3,6 +3,9 @@ var statusEl = document.getElementById('fetchStatus');
 var canvas = null;
 var wrapper = null;
 var ctx = null;
+var mapLibreMap = null;
+var mapLibreReady = false;
+var mapLibreStyleType = null;
 
 var centerLat = 34.7038;
 var centerLng = 137.7347;
@@ -27,6 +30,96 @@ var shortPathNodes = [];
 var routeLoading = false;
 var routeDataCache = {};
 var routeGeneration = 0;
+
+var OPENFREEMAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
+
+function getGsiRasterStyle() {
+  return {
+    version: 8,
+    sources: {
+      gsi: {
+        type: 'raster',
+        tiles: ['https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png'],
+        tileSize: 256,
+        attribution: '地理院タイル © 国土地理院'
+      }
+    },
+    layers: [{ id: 'gsi-pale', type: 'raster', source: 'gsi' }]
+  };
+}
+
+function applyViewportLabelAlignment() {
+  if (!mapLibreMap || !mapLibreMap.isStyleLoaded()) return;
+  var style = mapLibreMap.getStyle();
+  (style.layers || []).forEach(function(layer) {
+    if (layer.type === 'symbol' && layer.layout && layer.layout['text-field'] !== undefined) {
+      try {
+        mapLibreMap.setLayoutProperty(layer.id, 'text-rotation-alignment', 'viewport');
+      } catch (e) {
+        // スタイル側で変更できないラベルレイヤーは既定設定を維持する。
+      }
+    }
+  });
+}
+
+function syncVectorMapView() {
+  if (!mapLibreMap || !mapLibreReady) return;
+  var bearing = (typeof mapBearingHeading === 'number' && isFinite(mapBearingHeading))
+    ? mapBearingHeading : 0;
+  mapLibreMap.jumpTo({
+    center: [centerLng, centerLat],
+    zoom: zoom,
+    bearing: bearing,
+    pitch: 0
+  });
+}
+
+function setBaseMapStyle(type) {
+  tileType = type;
+  if (!mapLibreMap) return;
+  var style = type === 'gsi' ? getGsiRasterStyle() : OPENFREEMAP_STYLE;
+  mapLibreStyleType = type;
+  mapLibreReady = false;
+  mapLibreMap.setStyle(style);
+}
+
+function initializeVectorMap() {
+  if (typeof maplibregl === 'undefined') {
+    setStatus('地図ライブラリを読み込めませんでした。通信環境を確認してください。', 'error');
+    return;
+  }
+  mapLibreMap = new maplibregl.Map({
+    container: 'mapLibreBase',
+    style: OPENFREEMAP_STYLE,
+    center: [centerLng, centerLat],
+    zoom: zoom,
+    bearing: 0,
+    pitch: 0,
+    interactive: false,
+    attributionControl: true,
+    renderWorldCopies: true
+  });
+  mapLibreMap.on('load', function() {
+    mapLibreReady = true;
+    mapLibreStyleType = tileType;
+    applyViewportLabelAlignment();
+    syncVectorMapView();
+    drawMap();
+  });
+  mapLibreMap.on('style.load', function() {
+    applyViewportLabelAlignment();
+    mapLibreReady = true;
+    syncVectorMapView();
+    drawMap();
+  });
+  mapLibreMap.on('error', function(event) {
+    var message = event && event.error ? event.error.message : '';
+    if (message) setStatus('ベクター地図の読み込みエラー: ' + message, 'error');
+  });
+  window.addEventListener('resize', function() {
+    if (mapLibreMap) mapLibreMap.resize();
+  });
+}
 
 function setStatus(msg, type) {
   statusEl.textContent = msg;
@@ -56,6 +149,7 @@ function initializeMapApp() {
     canvas = document.getElementById('mapCanvas');
     wrapper = document.getElementById('mapWrapper');
     ctx = canvas.getContext('2d');
+    initializeVectorMap();
     removeLegacyHeadingControls();
     initMapUI();
     setTimeout(function() {

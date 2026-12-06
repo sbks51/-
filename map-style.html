@@ -83,26 +83,24 @@
     button.btn-reset { width: 100%; margin-top: 6px; padding: 7px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; color: #334155; font-size: 0.76rem; cursor: pointer; }
     button.btn-reset:hover { background: #f1f5f9; }
     .help-text { margin: 7px 0 0; color: #64748b; font-size: 0.69rem; line-height: 1.45; }
-    @media (max-width: 760px) {
-      body { flex-direction: column-reverse; }
-      .sidebar { width: 100%; height: 43vh; border-right: 0; border-top: 1px solid #cbd5e1; }
-      .map-wrapper { width: 100%; height: 57vh; flex: none; }
-      .sidebar-header { padding: 8px 12px; }
-      .sidebar-header h1 { font-size: 0.9rem; }
-      .sidebar-content { padding: 8px 10px; gap: 7px; }
-    }
 
-
-    /* スマホ：地図を全面表示し、操作パネルをボトムシートとして重ねる */
+    /* =========================================================
+       MOBILE ONLY — complete glassmorphism interface
+       Desktop styles above this point remain unchanged.
+       ========================================================= */
     @media (max-width: 760px) {
       html, body {
         width: 100%;
         height: 100%;
         height: 100dvh;
+        min-height: 100%;
         overflow: hidden;
+        background: transparent;
         touch-action: auto;
       }
+
       body { display: block; }
+
       .map-wrapper {
         position: fixed;
         inset: 0;
@@ -110,40 +108,160 @@
         height: 100%;
         height: 100dvh;
         flex: none;
+        background: #dbeafe;
       }
+
+      canvas#mapCanvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+      }
+
+      /* Floating map controls */
+      .map-top-controls {
+        position: absolute;
+        top: max(12px, env(safe-area-inset-top, 0px));
+        left: 12px;
+        right: 12px;
+        display: flex;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: 8px;
+        z-index: 30;
+        pointer-events: none;
+      }
+      .map-top-controls > * { pointer-events: auto; }
+
+      .zoom-controls {
+        display: flex;
+        flex-direction: row;
+        gap: 6px;
+        padding: 5px;
+        border-radius: 16px;
+        background: rgba(255,255,255,0.48);
+        border: 1px solid rgba(255,255,255,0.76);
+        box-shadow: 0 8px 28px rgba(15,23,42,0.14);
+        -webkit-backdrop-filter: blur(22px) saturate(1.55);
+        backdrop-filter: blur(22px) saturate(1.55);
+      }
+      .zoom-controls button,
+      .tile-switch button,
+      .location-controls button {
+        min-height: 40px;
+        border: 1px solid rgba(255,255,255,0.72);
+        border-radius: 12px;
+        color: #172b45;
+        background: rgba(255,255,255,0.62);
+        box-shadow: 0 4px 14px rgba(15,23,42,0.09);
+        -webkit-backdrop-filter: blur(18px) saturate(1.4);
+        backdrop-filter: blur(18px) saturate(1.4);
+      }
+      .zoom-controls button {
+        width: 40px;
+        height: 40px;
+        font-size: 1.25rem;
+      }
+
+      .location-controls {
+        display: flex;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 5px;
+        max-width: 100%;
+        padding: 5px;
+        border-radius: 16px;
+        background: rgba(255,255,255,0.46);
+        border: 1px solid rgba(255,255,255,0.74);
+        box-shadow: 0 8px 28px rgba(15,23,42,0.13);
+        -webkit-backdrop-filter: blur(22px) saturate(1.5);
+        backdrop-filter: blur(22px) saturate(1.5);
+      }
+      .location-controls button {
+        min-height: 36px;
+        padding: 0 10px;
+        font-size: 0.72rem;
+        white-space: nowrap;
+      }
+      #currentLocationInfo, #currentHeadingInfo {
+        padding: 4px 7px;
+        border: 1px solid rgba(255,255,255,0.65);
+        border-radius: 9px;
+        background: rgba(255,255,255,0.48);
+        color: #334155;
+        font-size: 0.62rem;
+        -webkit-backdrop-filter: blur(12px);
+        backdrop-filter: blur(12px);
+      }
+
+      .tile-switch {
+        display: flex;
+        gap: 5px;
+        height: auto;
+        padding: 5px;
+        border-radius: 16px;
+        background: rgba(255,255,255,0.46);
+        border: 1px solid rgba(255,255,255,0.74);
+        box-shadow: 0 8px 28px rgba(15,23,42,0.13);
+        -webkit-backdrop-filter: blur(22px) saturate(1.5);
+        backdrop-filter: blur(22px) saturate(1.5);
+      }
+      .tile-switch button {
+        min-height: 36px;
+        padding: 0 10px;
+        font-size: 0.7rem;
+      }
+      .tile-switch button.active {
+        color: #fff;
+        background: rgba(30,64,105,0.82);
+        border-color: rgba(255,255,255,0.5);
+      }
+
+      /* Glass bottom sheet */
       .sidebar {
         position: fixed;
-        left: 0;
-        right: 0;
+        left: 10px;
+        right: 10px;
         bottom: 0;
-        width: 100%;
-        height: min(82dvh, 760px);
-        min-height: 220px;
-        border: 0;
-        border-top: 1px solid #cbd5e1;
-        border-radius: 16px 16px 0 0;
+        width: auto;
+        height: min(78dvh, 720px);
+        min-height: 230px;
+        display: flex;
+        flex-direction: column;
         overflow: hidden;
-        box-shadow: 0 -4px 22px rgba(15, 23, 42, 0.18);
-        transform: translateY(calc(100% - 220px));
-        transition: transform 240ms ease;
+        border: 1px solid rgba(255,255,255,0.76);
+        border-bottom: 0;
+        border-radius: 26px 26px 0 0;
+        background: rgba(226,236,248,0.60);
+        box-shadow: 0 -14px 42px rgba(15,23,42,0.22);
+        -webkit-backdrop-filter: blur(30px) saturate(1.65);
+        backdrop-filter: blur(30px) saturate(1.65);
+        transform: translateY(calc(100% - 112px - env(safe-area-inset-bottom, 0px)));
+        transition: transform 280ms cubic-bezier(.2,.75,.25,1);
         padding-bottom: env(safe-area-inset-bottom, 0px);
-        background: #fff;
+        z-index: 40;
+        isolation: isolate;
       }
       .sidebar.sheet-expanded { transform: translateY(0); }
+
       .sheet-handle {
         display: flex;
+        flex: 0 0 38px;
         width: 100%;
-        height: 34px;
-        flex: 0 0 34px;
-        display: flex;
+        height: 38px;
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 4px;
+        gap: 5px;
         border: 0;
-        padding: 3px 12px 2px;
-        background: #fff;
-        color: #64748b;
+        padding: 4px 12px;
+        color: rgba(36,55,78,0.78);
+        background: rgba(255,255,255,0.22);
+        -webkit-backdrop-filter: blur(20px);
+        backdrop-filter: blur(20px);
         touch-action: pan-y;
         cursor: grab;
       }
@@ -151,181 +269,207 @@
         display: block;
         width: 38px;
         height: 4px;
-        border-radius: 999px;
-        background: #94a3b8;
+        border-radius: 99px;
+        background: rgba(55,75,101,0.48);
       }
       .sheet-handle-label {
         font-size: 10px;
         line-height: 1;
-        font-weight: 500;
+        font-weight: 600;
+        letter-spacing: .02em;
       }
-      .sidebar-header { padding: 7px 14px 9px; }
-      .sidebar-header h1 { font-size: 0.88rem; line-height: 1.35; }
-      .sidebar-header p { font-size: 0.68rem; }
+
+      .sidebar-header {
+        flex: 0 0 auto;
+        padding: 10px 16px 12px;
+        color: #fff;
+        background: rgba(20,38,63,0.72);
+        border-bottom: 1px solid rgba(255,255,255,0.22);
+        -webkit-backdrop-filter: blur(24px) saturate(1.45);
+        backdrop-filter: blur(24px) saturate(1.45);
+      }
+      .sidebar-header h1 {
+        margin: 0 0 3px;
+        font-size: 0.92rem;
+        line-height: 1.35;
+        letter-spacing: .01em;
+      }
+      .sidebar-header p {
+        color: rgba(226,238,252,0.78);
+        font-size: 0.68rem;
+      }
+
       .sidebar-content {
         min-height: 0;
-        padding: 10px 12px calc(18px + env(safe-area-inset-bottom, 0px));
-        gap: 9px;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 11px;
         overflow-y: auto;
         overscroll-behavior: contain;
         -webkit-overflow-scrolling: touch;
         touch-action: pan-y;
+        padding: 12px 12px calc(20px + env(safe-area-inset-bottom, 0px));
+        background: rgba(226,236,248,0.12);
       }
-      .section-box { padding: 12px; border-radius: 10px; }
-      .section-title { font-size: 0.9rem; margin-bottom: 9px; }
-      .search-row { gap: 8px; }
-      .search-row input { min-width: 0; min-height: 42px; padding: 8px 10px; font-size: 16px; }
-      .search-row button { min-height: 42px; padding: 8px 12px; font-size: 0.82rem; white-space: nowrap; }
-      .endpoint-card { gap: 10px; padding: 11px; }
-      .endpoint-row strong { font-size: 0.84rem; }
-      .endpoint-value { font-size: 0.78rem; }
-      button.btn-mode { min-height: 42px; padding: 9px 6px; font-size: 0.84rem; }
-      button.btn-reset { min-height: 40px; padding: 9px; font-size: 0.82rem; }
-      .status-text { font-size: 0.8rem; padding: 8px 10px; }
-      .help-text { font-size: 0.75rem; }
-      .slider-item { margin-bottom: 13px; }
-      .slider-header { font-size: 0.86rem; margin-bottom: 5px; }
-      input[type="range"] { min-height: 28px; }
-      .btn-group { flex-wrap: wrap; gap: 7px; }
-      button.btn-sub { min-height: 40px; padding: 8px 6px; font-size: 0.78rem; }
-      .metric-card { padding: 9px 6px; }
-      .metric-card .m-label { font-size: 0.75rem; }
-      .metric-card .m-val { font-size: 1rem; }
-      .road-detail { font-size: 0.82rem; }
 
-      /* スマホ限定：地図が透けて見えるGlassmorphism */
-      .sidebar {
-        background: rgba(248, 250, 252, 0.76);
-        -webkit-backdrop-filter: blur(22px) saturate(1.45);
-        backdrop-filter: blur(22px) saturate(1.45);
-        border-top: 1px solid rgba(255, 255, 255, 0.72);
-        box-shadow: 0 -8px 32px rgba(15, 23, 42, 0.18);
-      }
-      .sheet-handle {
-        background: rgba(248, 250, 252, 0.58);
-        -webkit-backdrop-filter: blur(22px);
-        backdrop-filter: blur(22px);
-      }
-      .sheet-handle-bar {
-        background: rgba(71, 85, 105, 0.55);
-      }
-      .sidebar-header {
-        background: rgba(15, 23, 42, 0.78);
-        -webkit-backdrop-filter: blur(18px) saturate(1.3);
-        backdrop-filter: blur(18px) saturate(1.3);
-        border-bottom: 1px solid rgba(255, 255, 255, 0.18);
-      }
-      .sidebar-content {
-        background: rgba(241, 245, 249, 0.22);
-      }
       .section-box {
-        background: rgba(255, 255, 255, 0.58);
-        border: 1px solid rgba(255, 255, 255, 0.78);
-        box-shadow: 0 4px 18px rgba(15, 23, 42, 0.055);
-        -webkit-backdrop-filter: blur(14px) saturate(1.25);
-        backdrop-filter: blur(14px) saturate(1.25);
+        padding: 13px;
+        border-radius: 18px;
+        color: #20334c;
+        background: rgba(255,255,255,0.48);
+        border: 1px solid rgba(255,255,255,0.78);
+        box-shadow: 0 7px 24px rgba(28,48,73,0.075);
+        -webkit-backdrop-filter: blur(20px) saturate(1.45);
+        backdrop-filter: blur(20px) saturate(1.45);
       }
-      .endpoint-card,
-      .metric-card {
-        background: rgba(255, 255, 255, 0.52);
-        border: 1px solid rgba(255, 255, 255, 0.76);
+      .section-title {
+        margin: 0 0 10px;
+        color: #20334c;
+        font-size: 0.91rem;
+        font-weight: 750;
       }
-      .search-row input,
+      .search-row { display: flex; gap: 7px; margin-bottom: 8px; }
+      .search-row input {
+        min-width: 0;
+        min-height: 44px;
+        flex: 1;
+        padding: 9px 11px;
+        border: 1px solid rgba(255,255,255,0.88);
+        border-radius: 12px;
+        outline: none;
+        color: #1e293b;
+        background: rgba(255,255,255,0.68);
+        font-size: 16px;
+        -webkit-backdrop-filter: blur(14px);
+        backdrop-filter: blur(14px);
+      }
+      .search-row input:focus {
+        border-color: rgba(59,130,246,0.65);
+        box-shadow: 0 0 0 3px rgba(59,130,246,0.12);
+      }
       .search-row button,
       button.btn-mode,
       button.btn-reset,
       button.btn-sub {
-        border: 1px solid rgba(148, 163, 184, 0.34);
-        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.045);
-      }
-      .search-row input {
-        background: rgba(255, 255, 255, 0.72);
-        -webkit-backdrop-filter: blur(10px);
-        backdrop-filter: blur(10px);
+        min-height: 42px;
+        border: 1px solid rgba(255,255,255,0.82);
+        border-radius: 12px;
+        color: #243a56;
+        background: rgba(255,255,255,0.56);
+        box-shadow: 0 3px 12px rgba(15,23,42,0.06);
+        -webkit-backdrop-filter: blur(16px) saturate(1.35);
+        backdrop-filter: blur(16px) saturate(1.35);
       }
       .search-row button {
-        background: rgba(51, 65, 85, 0.88);
+        padding: 0 12px;
+        color: #fff;
+        background: rgba(39,70,108,0.82);
+        font-size: 0.78rem;
+        white-space: nowrap;
       }
-      button.btn-mode {
-        background: rgba(255, 255, 255, 0.58);
+      .endpoint-card {
+        display: grid;
+        gap: 10px;
+        margin: 8px 0;
+        padding: 11px;
+        border: 1px solid rgba(255,255,255,0.82);
+        border-radius: 14px;
+        background: rgba(255,255,255,0.42);
       }
+      .endpoint-row { gap: 10px; }
+      .endpoint-row strong { font-size: 0.84rem; color: #243a56; }
+      .endpoint-value { color: #52657d; font-size: 0.78rem; }
+      .mode-group { gap: 7px; margin-top: 8px; }
+      button.btn-mode { padding: 9px 7px; font-size: 0.8rem; }
       button.btn-mode.active {
-        background: rgba(219, 234, 254, 0.78);
-        border-color: rgba(59, 130, 246, 0.48);
+        color: #174b8a;
+        background: rgba(191,219,254,0.72);
+        border-color: rgba(96,165,250,0.7);
       }
-      button.btn-reset,
-      button.btn-sub {
-        background: rgba(255, 255, 255, 0.62);
+      button.btn-reset {
+        width: 100%;
+        margin-top: 7px;
+        padding: 8px;
+        font-size: 0.8rem;
       }
       .status-text {
-        background: rgba(219, 234, 254, 0.62);
-        border: 1px solid rgba(147, 197, 253, 0.48);
-        -webkit-backdrop-filter: blur(10px);
-        backdrop-filter: blur(10px);
-      }
-      .map-top-controls .zoom-controls button,
-      .map-top-controls .tile-switch button,
-      .location-controls button {
-        background: rgba(255, 255, 255, 0.72);
-        border: 1px solid rgba(255, 255, 255, 0.82);
-        box-shadow: 0 3px 14px rgba(15, 23, 42, 0.14);
-        -webkit-backdrop-filter: blur(14px) saturate(1.35);
-        backdrop-filter: blur(14px) saturate(1.35);
-      }
-      .map-overlay-legend {
-        background: rgba(255, 255, 255, 0.66);
-        border: 1px solid rgba(255, 255, 255, 0.82);
+        margin-top: 8px;
+        padding: 9px 11px;
+        border: 1px solid rgba(147,197,253,0.55);
         border-radius: 12px;
-        padding: 8px 10px;
-        box-shadow: 0 3px 14px rgba(15, 23, 42, 0.12);
-        -webkit-backdrop-filter: blur(14px) saturate(1.3);
-        backdrop-filter: blur(14px) saturate(1.3);
+        color: #23466d;
+        background: rgba(219,234,254,0.54);
+        font-size: 0.78rem;
+        -webkit-backdrop-filter: blur(12px);
+        backdrop-filter: blur(12px);
+      }
+      .status-text.error {
+        color: #991b1b;
+        background: rgba(254,226,226,0.62);
+        border-color: rgba(252,165,165,0.62);
+      }
+      .status-text.success {
+        color: #065f46;
+        background: rgba(209,250,229,0.58);
+        border-color: rgba(110,231,183,0.58);
+      }
+      .help-text { color: #596d85; font-size: 0.73rem; line-height: 1.5; }
+      .slider-item { margin-bottom: 14px; }
+      .slider-header { color: #2b405a; font-size: 0.84rem; margin-bottom: 5px; }
+      .slider-header span.val { color: #1763b5; }
+      input[type="range"] { min-height: 30px; accent-color: #3478c7; }
+      .badge {
+        padding: 2px 6px;
+        border-radius: 7px;
+        color: #285b87;
+        background: rgba(186,230,253,0.62);
+      }
+      .btn-group { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 9px; }
+      button.btn-sub { flex: 1 1 30%; padding: 8px 6px; font-size: 0.73rem; }
+      .result-grid { gap: 8px; }
+      .metric-card {
+        padding: 10px 7px;
+        border: 1px solid rgba(255,255,255,0.82);
+        border-radius: 13px;
+        background: rgba(255,255,255,0.46);
+      }
+      .metric-card .m-label { color: #647991; font-size: 0.72rem; }
+      .metric-card .m-val { color: #1e3550; font-size: 1.02rem; }
+      .road-detail { color: #354b64; font-size: 0.8rem; line-height: 1.55; }
+
+      /* Floating legend, above the collapsed sheet */
+      .map-overlay-legend {
+        position: absolute;
+        right: 12px;
+        bottom: calc(124px + env(safe-area-inset-bottom, 0px));
+        max-width: min(78vw, 290px);
+        padding: 9px 11px;
+        border: 1px solid rgba(255,255,255,0.78);
+        border-radius: 15px;
+        color: #243a56;
+        background: rgba(255,255,255,0.58);
+        box-shadow: 0 8px 26px rgba(15,23,42,0.13);
+        font-size: 0.68rem;
+        line-height: 1.4;
+        pointer-events: none;
+        z-index: 20;
+        -webkit-backdrop-filter: blur(22px) saturate(1.5);
+        backdrop-filter: blur(22px) saturate(1.5);
+      }
+      .legend-row { gap: 7px; margin-bottom: 4px; }
+
+      /* Keep controls usable on very narrow phones */
+      @media (max-width: 390px) {
+        .map-top-controls { gap: 6px; }
+        .location-controls { gap: 4px; }
+        .location-controls button { padding: 0 8px; font-size: 0.67rem; }
+        .tile-switch button { padding: 0 8px; font-size: 0.66rem; }
+        .map-overlay-legend { font-size: 0.63rem; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .sidebar { transition: none; }
       }
     }
-
-    @media (max-width: 760px) {
-      /* Glassmorphism 強制適用：スマホの操作パネル */
-      .sidebar {
-        background: rgba(226, 236, 248, 0.58) !important;
-        -webkit-backdrop-filter: blur(28px) saturate(1.6) !important;
-        backdrop-filter: blur(28px) saturate(1.6) !important;
-        border: 1px solid rgba(255, 255, 255, 0.72) !important;
-        border-bottom: 0 !important;
-        box-shadow: 0 -12px 38px rgba(15, 23, 42, 0.22) !important;
-      }
-      .sheet-handle {
-        background: rgba(226, 236, 248, 0.42) !important;
-        -webkit-backdrop-filter: blur(28px) !important;
-        backdrop-filter: blur(28px) !important;
-      }
-      .sidebar-header {
-        background: rgba(20, 35, 58, 0.68) !important;
-        -webkit-backdrop-filter: blur(22px) saturate(1.5) !important;
-        backdrop-filter: blur(22px) saturate(1.5) !important;
-      }
-      .sidebar-content {
-        background: rgba(226, 236, 248, 0.16) !important;
-      }
-      .section-box {
-        background: rgba(255, 255, 255, 0.42) !important;
-        border: 1px solid rgba(255, 255, 255, 0.82) !important;
-        box-shadow: 0 6px 22px rgba(15, 23, 42, 0.09) !important;
-        -webkit-backdrop-filter: blur(18px) saturate(1.4) !important;
-        backdrop-filter: blur(18px) saturate(1.4) !important;
-      }
-      .endpoint-card, .metric-card {
-        background: rgba(255, 255, 255, 0.38) !important;
-        border: 1px solid rgba(255, 255, 255, 0.72) !important;
-      }
-      .search-row input, button.btn-mode, button.btn-reset, button.btn-sub,
-      .map-top-controls button, .map-overlay-legend {
-        background-color: rgba(255, 255, 255, 0.48) !important;
-        border: 1px solid rgba(255, 255, 255, 0.82) !important;
-        -webkit-backdrop-filter: blur(16px) saturate(1.4) !important;
-        backdrop-filter: blur(16px) saturate(1.4) !important;
-        box-shadow: 0 4px 16px rgba(15, 23, 42, 0.12) !important;
-      }
-
-    }
-
 </style>

@@ -60,6 +60,25 @@
             ctx.stroke();
           }
 
+          // 選択地点から道路ネットワークへの接続区間（直線近似）。
+          function drawEndpointConnector(point, nodeId, color) {
+            var node = nodeId ? graphNodes[nodeId] : null;
+            if (!point || !node) return;
+            var endpoint = latLngToScreen(point.lat, point.lng);
+            var roadNode = latLngToScreen(node.lat, node.lng);
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(endpoint.x, endpoint.y);
+            ctx.lineTo(roadNode.x, roadNode.y);
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2.5;
+            ctx.setLineDash([5, 5]);
+            ctx.stroke();
+            ctx.restore();
+          }
+          drawEndpointConnector(startPoint, startNodeId, 'rgba(16, 185, 129, 0.9)');
+          drawEndpointConnector(goalPoint, goalNodeId, 'rgba(239, 68, 68, 0.9)');
+
           // 物理的最短経路（破線）
           if (shortPathNodes.length > 1) {
             ctx.save();

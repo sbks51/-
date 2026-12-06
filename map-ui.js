@@ -385,7 +385,7 @@ function buildGraph(res) {
       if (!u || !v) continue;
 
       var dist = Math.max(1, haversine(u.lat, u.lng, v.lat, v.lng));
-      var factors = evaluateOsmTags(tags, u.hasSignal || v.hasSignal);
+      var factors = evaluateOsmTags(tags);
       var elevationAvailable = u.ele !== null && v.ele !== null &&
         isFinite(u.ele) && isFinite(v.ele);
       var eleDiff = elevationAvailable ? v.ele - u.ele : null;
@@ -394,6 +394,8 @@ function buildGraph(res) {
         id: way.id + '_' + k,
         from: uId,
         to: vId,
+        forwardAllowed: direction.forward,
+        backwardAllowed: direction.backward,
         dist: dist,
         eleDiff: eleDiff,
         gradePct: gradePct,

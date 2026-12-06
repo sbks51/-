@@ -403,12 +403,19 @@ function buildGraph(res) {
             ? 'sample' : (elevationAvailable ? 'interpolated' : 'unavailable'),
         name: roadName,
         tags: tags,
-        slope: elevationAvailable ? Math.min(1, gradePct / 8) : 0,
+        slope: elevationAvailable ? Math.min(1, gradePct / 8) : null,
         traffic: factors.traffic,
         width: factors.width,
         bikelane: factors.bikelane,
         surface: factors.surface,
-        signal: factors.signal
+        signal: factors.signal,
+        factorSources: {
+          traffic: factors.trafficSource,
+          width: factors.widthSource,
+          bikelane: factors.bikelaneSource,
+          surface: factors.surfaceSource,
+          signal: factors.signalSource
+        }
       };
       graphEdges.push(edge);
       u.hasRoadConnection = true;

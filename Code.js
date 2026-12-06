@@ -30,8 +30,14 @@ function doGet(e) {
     ? 'OSM道路網・地形連携ルートシミュレーター'
     : '重み付き最短経路問題 シミュレーター';
 
-  return HtmlService
-    .createTemplateFromFile(page)
+  var template = HtmlService.createTemplateFromFile(page);
+
+  // map.html からPC版・スマホ版へ移動するためのWebアプリURL
+  if (page === 'map') {
+    template.appUrl = ScriptApp.getService().getUrl();
+  }
+
+  return template
     .evaluate()
     .setTitle(title)
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')

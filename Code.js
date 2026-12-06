@@ -48,6 +48,13 @@ function doGet(e) {
  * <?!= include('style'); ?>
  */
 function include(filename) {
+  var allowedFiles = ['style', 'map-style', 'script_algorithm'];
+  filename = String(filename || '').trim();
+
+  if (allowedFiles.indexOf(filename) === -1) {
+    throw new Error('読み込みが許可されていないHTMLファイルです。');
+  }
+
   return HtmlService
     .createHtmlOutputFromFile(filename)
     .getContent();

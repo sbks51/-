@@ -378,18 +378,48 @@ function initBottomSheet() {
   });
 
   var touchStartY = null;
+  var touchStartX = null;
   var suppressClick = false;
+  var swipeRecognized = false;
+
+  // Bottom-sheet swipe is handled by the app, never by browser overscroll/reload.
   handle.addEventListener('touchstart', function(e) {
-    if (e.touches.length === 1) touchStartY = e.touches[0].clientY;
+    if (e.touches.length !== 1) {
+      touchStartY = null;
+      touchStartX = null;
+      return;
+    }
+    touchStartY = e.touches[0].clientY;
+    touchStartX = e.touches[0].clientX;
+    swipeRecognized = false;
   }, { passive: true });
+
+  handle.addEventListener('touchmove', function(e) {
+    if (touchStartY === null || e.touches.length !== 1) return;
+    var dx = e.touches[0].clientX - touchStartX;
+    var dy = e.touches[0].clientY - touchStartY;
+    if (Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx)) {
+      swipeRecognized = true;
+      if (e.cancelable) e.preventDefault();
+    }
+  }, { passive: false });
+
   handle.addEventListener('touchend', function(e) {
     if (touchStartY === null || !e.changedTouches.length) return;
     var deltaY = e.changedTouches[0].clientY - touchStartY;
     touchStartY = null;
-    if (Math.abs(deltaY) < 35) return;
+    touchStartX = null;
+    if (!swipeRecognized || Math.abs(deltaY) < 35) return;
     setExpanded(deltaY < 0);
     suppressClick = true;
   }, { passive: true });
+
+  handle.addEventListener('touchcancel', function() {
+    touchStartY = null;
+    touchStartX = null;
+    swipeRecognized = false;
+  }, { passive: true });
+
   handle.addEventListener('click', function(e) {
     if (!suppressClick) return;
     e.preventDefault();

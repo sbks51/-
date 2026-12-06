@@ -17,6 +17,7 @@ var startNodeId = null;
 var goalNodeId = null;
 var startPoint = null;
 var goalPoint = null;
+var currentLocation = null;
 var clickMode = 'start';
 var optPathNodes = [];
 var shortPathNodes = [];

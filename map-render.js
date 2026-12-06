@@ -141,9 +141,10 @@
           if (currentLocation) {
             var cp = latLngToScreen(currentLocation.lat, currentLocation.lng);
             var metersPerPixel = 156543.03392 * Math.cos(currentLocation.lat * Math.PI / 180) / Math.pow(2, zoom);
-            var accuracyRadius = Math.max(8, Math.min(180, currentLocation.accuracy / Math.max(metersPerPixel, 0.01)));
+            // 位置情報の測定精度とは無関係に、現在地から半径100mの範囲を表示する
+            var currentAreaRadius = 100 / Math.max(metersPerPixel, 0.01);
             ctx.beginPath();
-            ctx.arc(cp.x, cp.y, accuracyRadius, 0, Math.PI * 2);
+            ctx.arc(cp.x, cp.y, currentAreaRadius, 0, Math.PI * 2);
             ctx.fillStyle = 'rgba(37, 99, 235, 0.16)';
             ctx.fill();
             ctx.strokeStyle = 'rgba(37, 99, 235, 0.55)';

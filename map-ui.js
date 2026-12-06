@@ -159,25 +159,41 @@ function refreshAllData() {
   });
 }
 
+function initializeHeadingTracking() {
+  if (!('DeviceOrientationEvent' in window)) {
+    setStatus('この端末は方位センサーに対応していません。', 'error');
+    return;
+  }
+
+  // iOSでは許可要求をユーザー操作中に行う必要があるため、起動時には要求しない。
+  if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+    setStatus('方位情報は「再取得」を押すと許可を求めます。', '');
+    return;
+  }
+
+  // 許可ダイアログを必要としない端末では、ページ起動時に自動で開始する。
+  enableHeadingTracking();
+}
+
 function enableHeadingTracking() {
-  var info = document.getElementById('currentHeadingInfo');
   function report(message, type) {
-    if (info) info.textContent = message;
-    else setStatus(message, type || '');
+    setStatus(message, type || '');
   }
 
   if (headingTracking) {
-    report('方位を取得中');
+    report(currentHeading === null
+      ? '方位センサーは起動済みです。向きを確認中...'
+      : '方位を取得しています。');
     return;
   }
   if (!('DeviceOrientationEvent' in window)) {
-    report('この端末は方位センサーに対応していません', 'error');
+    report('この端末は方位センサーに対応していません。', 'error');
     return;
   }
 
   function beginTracking() {
     headingTracking = true;
-    report('端末の向きを確認中...');
+    report('方位センサーを起動しました。向きを確認中...');
 
     function handleOrientation(event) {
       var heading = null;
@@ -192,11 +208,11 @@ function enableHeadingTracking() {
       if (heading === null || !isFinite(heading)) return;
       currentHeading = (heading + 360) % 360;
       drawMap();
+      report('方位を取得しました。青い矢印が端末の向きです。', 'success');
     }
 
     window.addEventListener('deviceorientation', handleOrientation, true);
     window.addEventListener('deviceorientationabsolute', handleOrientation, true);
-    report('方位を取得しました。青い矢印が端末の向きです。', 'success');
   }
 
   if (typeof DeviceOrientationEvent.requestPermission === 'function') {
@@ -204,10 +220,10 @@ function enableHeadingTracking() {
       if (permission === 'granted') {
         beginTracking();
       } else {
-        report('方位センサーの利用が許可されていません', 'error');
+        report('方位センサーの利用が許可されていません。「再取得」から再度許可してください。', 'error');
       }
     }).catch(function() {
-      report('方位センサーを開始できませんでした', 'error');
+      report('方位センサーを開始できませんでした。「再取得」から再試行してください。', 'error');
     });
   } else {
     beginTracking();

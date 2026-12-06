@@ -139,7 +139,13 @@ function locateCurrentPosition(done) {
 }
 
 function refreshAllData() {
-  // 再取得ボタンのタップを利用して、位置情報と方位センサーをまとめて開始する。
+  // 手動回転分を解除し、現在の端末方位（未取得なら北）へ戻してから再取得する。
+  manualMapRotation = false;
+  mapBearingHeading = (typeof currentHeading === 'number' && isFinite(currentHeading))
+    ? currentHeading
+    : 0;
+  drawMap();
+
   // iOSではセンサー許可要求がユーザー操作中に必要なため、位置取得より先に呼ぶ。
   enableHeadingTracking();
   var button = document.getElementById('locateMeBtn');
@@ -559,7 +565,7 @@ function initMapUI() {
           if (typeof mapBearingHeading !== 'number' || !isFinite(mapBearingHeading)) {
             mapBearingHeading = 0;
           }
-          mapBearingHeading = (mapBearingHeading + angleDelta + 360) % 360;
+          mapBearingHeading = (mapBearingHeading - angleDelta + 360) % 360;
           manualMapRotation = true;
           drawMap();
         }

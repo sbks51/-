@@ -96,7 +96,8 @@
         min-height: 100%;
         overflow: hidden;
         background: transparent;
-        touch-action: auto;
+        touch-action: pan-x pan-y;
+        overscroll-behavior-y: none;
       }
 
       body { display: block; }
@@ -262,7 +263,8 @@
         background: rgba(255,255,255,0.22);
         -webkit-backdrop-filter: blur(20px);
         backdrop-filter: blur(20px);
-        touch-action: pan-y;
+        touch-action: none;
+        overscroll-behavior: contain;
         cursor: grab;
       }
       .sheet-handle-bar {
@@ -307,6 +309,7 @@
         gap: 11px;
         overflow-y: auto;
         overscroll-behavior: contain;
+        overscroll-behavior-y: contain;
         -webkit-overflow-scrolling: touch;
         touch-action: pan-y;
         padding: 12px 12px calc(20px + env(safe-area-inset-bottom, 0px));

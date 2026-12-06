@@ -775,6 +775,83 @@
         border-color: rgba(85,103,115,0.18);
       }
 
+      /* Higher transparency pass: keep map detail visibly readable through every layer */
+      .zoom-controls,
+      .location-controls,
+      .tile-switch,
+      .map-overlay-legend {
+        background: rgba(228,234,242,0.24);
+        border-color: rgba(255,255,255,0.30);
+        box-shadow: 0 8px 28px rgba(46,59,64,0.045);
+        -webkit-backdrop-filter: blur(22px) saturate(1.08);
+        backdrop-filter: blur(22px) saturate(1.08);
+      }
+      .zoom-controls button,
+      .tile-switch button,
+      .location-controls button,
+      #currentLocationInfo,
+      #currentHeadingInfo {
+        background: rgba(228,234,242,0.22);
+        border-color: rgba(255,255,255,0.30);
+        box-shadow: 0 2px 10px rgba(46,59,64,0.025);
+      }
+      .sidebar {
+        background: rgba(228,234,242,0.28);
+        border-color: rgba(255,255,255,0.42);
+        box-shadow: 0 -12px 38px rgba(46,59,64,0.075), inset 0 1px 0 rgba(255,255,255,0.42);
+        -webkit-backdrop-filter: blur(24px) saturate(1.08);
+        backdrop-filter: blur(24px) saturate(1.08);
+      }
+      .sheet-handle {
+        background: rgba(228,234,242,0.20);
+      }
+      .sidebar-header {
+        background: linear-gradient(115deg, rgba(46,59,64,0.42), rgba(85,103,115,0.34));
+        border-bottom-color: rgba(255,255,255,0.24);
+        -webkit-backdrop-filter: blur(22px) saturate(1.08);
+        backdrop-filter: blur(22px) saturate(1.08);
+      }
+      .sidebar-content {
+        background: rgba(228,234,242,0.10);
+      }
+      .section-box,
+      .endpoint-card,
+      .metric-card {
+        background: rgba(228,234,242,0.18);
+        border-color: rgba(255,255,255,0.34);
+        box-shadow: 0 5px 18px rgba(46,59,64,0.025), inset 0 1px 0 rgba(255,255,255,0.30);
+        -webkit-backdrop-filter: blur(16px) saturate(1.06);
+        backdrop-filter: blur(16px) saturate(1.06);
+      }
+      .search-row input {
+        background: rgba(228,234,242,0.24);
+        border-color: rgba(255,255,255,0.38);
+      }
+      .search-row button,
+      button.btn-primary {
+        background: linear-gradient(135deg, rgba(85,103,115,0.62), rgba(46,59,64,0.56));
+        box-shadow: 0 4px 14px rgba(46,59,64,0.06);
+      }
+      button.btn-mode,
+      button.btn-reset,
+      button.btn-sub {
+        background: rgba(204,208,217,0.18);
+        border-color: rgba(255,255,255,0.34);
+        box-shadow: 0 3px 12px rgba(46,59,64,0.025);
+      }
+      button.btn-mode.active,
+      .tile-switch button.active {
+        background: rgba(85,103,115,0.58);
+        border-color: rgba(255,255,255,0.34);
+      }
+      .status-text,
+      .status-text.error,
+      .status-text.success,
+      .badge {
+        background: rgba(155,171,191,0.16);
+        border-color: rgba(255,255,255,0.28);
+      }
+
     }
     /* Small phones */
     @media (max-width: 390px) and (max-width: 760px) {

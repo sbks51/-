@@ -259,17 +259,42 @@ function buildAStarSteps() {
     const closedSet = new Set();
 
     const goal = state.nodes.find(n => n.id === state.goalNode);
+    const nodeById = new Map(state.nodes.map(node => [node.id, node]));
 
-    // ゴールまでの直線距離をヒューリスティック値として使用
+    // 辺の重みと画面上の距離の単位をそろえ、過大評価しない係数を求める。
+    // すべての辺で weight >= coefficient * geometricDistance となる最小係数を使えば、
+    // 三角不等式により、直線距離を使ったヒューリスティックは許容的かつ一貫的になる。
+    let minCostPerPixel = Infinity;
+
+    for (const edge of state.edges) {
+        const from = nodeById.get(edge.source);
+        const to = nodeById.get(edge.target);
+        const weight = Number(edge.weight);
+
+        if (!from || !to || !Number.isFinite(weight) || weight < 0) {
+            minCostPerPixel = 0;
+            break;
+        }
+
+        const geometricDistance = Math.hypot(to.x - from.x, to.y - from.y);
+        if (geometricDistance > 0) {
+            minCostPerPixel = Math.min(minCostPerPixel, weight / geometricDistance);
+        }
+    }
+
+    if (!Number.isFinite(minCostPerPixel) || minCostPerPixel < 0) {
+        minCostPerPixel = 0;
+    }
+
     function heuristic(nodeId) {
-        const node = state.nodes.find(n => n.id === nodeId);
+        const node = nodeById.get(nodeId);
 
         if (!node || !goal) return 0;
 
         return Math.hypot(
             node.x - goal.x,
             node.y - goal.y
-        );
+        ) * minCostPerPixel;
     }
 
     state.nodes.forEach(node => {

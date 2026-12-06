@@ -19,6 +19,13 @@
     </div>
 
     <div class="sidebar-content" id="sidebarContent">
+      <div class="section-box tile-switch-panel">
+        <div class="section-title">地図の種類</div>
+        <div class="tile-switch">
+          <button type="button" id="tileOsmBtn" class="active">OSM地図</button>
+          <button type="button" id="tileGsiBtn">国土地理院地図</button>
+        </div>
+      </div>
       <div class="section-box">
         <div class="section-title">1. 出発地・目的地</div>
         <div class="search-row">
@@ -98,10 +105,6 @@
       <div class="location-controls">
         <button type="button" id="locateMeBtn">再取得</button>
         <span id="currentLocationInfo">未取得</span>
-      </div>
-      <div class="tile-switch">
-        <button type="button" id="tileOsmBtn" class="active">OSM地図</button>
-        <button type="button" id="tileGsiBtn">国土地理院地図</button>
       </div>
     </div>
     <canvas id="mapCanvas"></canvas>

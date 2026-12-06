@@ -14,11 +14,16 @@
  * ?page=map なら map.html、それ以外は index.html を表示
  */
 function doGet(e) {
-  var page = (e && e.parameter && e.parameter.page === 'map')
-    ? 'map'
-    : 'index';
+  var requestedPage = e && e.parameter ? e.parameter.page : '';
+  var page = 'index';
 
-  var title = page === 'map'
+  if (requestedPage === 'map-PC' || requestedPage === 'map-mobile') {
+    page = requestedPage;
+  } else if (requestedPage === 'map') {
+    page = 'map';
+  }
+
+  var title = page === 'map-PC' || page === 'map-mobile' || page === 'map'
     ? 'OSM道路網・地形連携ルートシミュレーター'
     : '重み付き最短経路問題 シミュレーター';
 
@@ -29,7 +34,6 @@ function doGet(e) {
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
-
 /**
  * HTMLファイルを読み込む
  *

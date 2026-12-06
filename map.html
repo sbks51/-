@@ -8,13 +8,17 @@
 </head>
 <body>
 
-  <div class="sidebar">
+  <div class="sidebar" id="controlSheet">
+    <button type="button" id="bottomSheetHandle" class="sheet-handle" aria-expanded="false" aria-controls="sidebarContent" aria-label="操作パネルを展開">
+      <span class="sheet-handle-bar"></span>
+      <span class="sheet-handle-label">上にスワイプして操作項目を表示</span>
+    </button>
     <div class="sidebar-header">
       <h1>OSM実道路網・地形連携ルートシミュレーター</h1>
       <p>OpenStreetMap + 標高データで6要素を自動抽出</p>
     </div>
 
-    <div class="sidebar-content">
+    <div class="sidebar-content" id="sidebarContent">
       <div class="section-box">
         <div class="section-title">1. 出発地・目的地</div>
         <div class="search-row">

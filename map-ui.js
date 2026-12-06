@@ -162,15 +162,20 @@ function refreshAllData() {
   });
 }
 
+function setHeadingStatus(message) {
+  var display = document.getElementById('currentHeadingDisplay');
+  if (display) display.textContent = '方位：' + message;
+}
+
 function initializeHeadingTracking() {
   if (!('DeviceOrientationEvent' in window)) {
-    setStatus('この端末は方位センサーに対応していません。', 'error');
+    setHeadingStatus('この端末は方位センサーに対応していません。');
     return;
   }
 
   // iOSでは許可要求をユーザー操作中に行う必要があるため、起動時には要求しない。
   if (typeof DeviceOrientationEvent.requestPermission === 'function') {
-    setStatus('方位情報は「再取得」を押すと許可を求めます。', '');
+    setHeadingStatus('「再取得」を押すと利用許可を求めます。');
     return;
   }
 
@@ -179,18 +184,13 @@ function initializeHeadingTracking() {
 }
 
 function enableHeadingTracking() {
-  function report(message, type) {
-    setStatus(message, type || '');
+  function report(message) {
+    setHeadingStatus(message);
   }
 
-  if (headingTracking) {
-    report(currentHeading === null
-      ? '方位センサーは起動済みです。向きを確認中...'
-      : '方位を取得しています。');
-    return;
-  }
+  if (headingTracking) return;
   if (!('DeviceOrientationEvent' in window)) {
-    report('この端末は方位センサーに対応していません。', 'error');
+    report('この端末は方位センサーに対応していません。');
     return;
   }
 
@@ -238,7 +238,6 @@ function enableHeadingTracking() {
       }
 
       drawMap();
-      report('方位を取得しました。15度以内の変化では地図は回転しません。', 'success');
     }
 
     window.addEventListener('deviceorientation', handleOrientation, true);
@@ -250,10 +249,10 @@ function enableHeadingTracking() {
       if (permission === 'granted') {
         beginTracking();
       } else {
-        report('方位センサーの利用が許可されていません。「再取得」から再度許可してください。', 'error');
+        report('利用が許可されていません。「再取得」から再試行してください。');
       }
     }).catch(function() {
-      report('方位センサーを開始できませんでした。「再取得」から再試行してください。', 'error');
+      report('開始できませんでした。「再取得」から再試行してください。');
     });
   } else {
     beginTracking();

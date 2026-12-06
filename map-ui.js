@@ -495,8 +495,12 @@ function fetchRouteAttempt(radius, attemptIndex, generation) {
       '本（取得幅：左右' + radius + 'm）。' + elevationSummary, 'success');
   }
 
-  if (routeDataCache[cacheKey]) {
-    handleResult(routeDataCache[cacheKey]);
+  if (routeDataCache.has(cacheKey)) {
+    var cachedResult = routeDataCache.get(cacheKey);
+    // 最近使った項目を末尾へ移し、LRU方式で再利用する。
+    routeDataCache.delete(cacheKey);
+    routeDataCache.set(cacheKey, cachedResult);
+    handleResult(cachedResult);
     return;
   }
 
@@ -509,7 +513,13 @@ function fetchRouteAttempt(radius, attemptIndex, generation) {
   google.script.run
     .withSuccessHandler(function(res) {
       if (generation !== routeGeneration) return;
-      if (res && res.ok) routeDataCache[cacheKey] = res;
+      if (res && res.ok) {
+        routeDataCache.set(cacheKey, res);
+        if (routeDataCache.size > 8) {
+          var oldestCacheKey = routeDataCache.keys().next().value;
+          routeDataCache.delete(oldestCacheKey);
+        }
+      }
       handleResult(res);
     })
     .withFailureHandler(function(err) {

@@ -98,6 +98,8 @@ function locateCurrentPosition(done) {
   var button = document.getElementById('locateMeBtn');
   var info = document.getElementById('currentLocationInfo');
   if (!navigator.geolocation) {
+    button.disabled = false;
+    button.textContent = '再取得';
     info.textContent = '位置情報に非対応';
     setStatus('このブラウザでは位置情報を利用できません。', 'error');
     if (done) done(false);

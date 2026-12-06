@@ -5,7 +5,7 @@
  *
  * 使用ファイル:
  *   index.html
- *   map.html（端末判定・振り分け）
+ *   map.html（旧振り分け用・現在は未使用）
  *   map-PC.html
  *   map-mobile.html
  *   map-style.html
@@ -13,8 +13,9 @@
 
 /**
  * Webアプリの入口
- * ?page=map なら端末幅に応じて map-PC.html / map-mobile.html へ振り分ける。
- * 個別URLでは ?page=map-PC または ?page=map-mobile を指定できる。
+ * ?page=map は共通のレスポンシブ画面 map-PC.html を表示する。
+ * map-style.html のメディアクエリが画面幅に応じてPC・スマホ表示を自動調整する。
+ * 個別URLでは ?page=map-PC または ?page=map-mobile も指定できる。
  */
 function doGet(e) {
   var requestedPage = e && e.parameter ? e.parameter.page : '';
@@ -23,10 +24,12 @@ function doGet(e) {
   if (requestedPage === 'map-PC' || requestedPage === 'map-mobile') {
     page = requestedPage;
   } else if (requestedPage === 'map') {
-    page = 'map';
+    // PC版・スマホ版はHTML構造が同一で、CSSが画面幅に応じて自動調整する。
+    // リダイレクトを挟まず直接表示して、GAS iframe内の遷移失敗を防ぐ。
+    page = 'map-PC';
   }
 
-  var title = page === 'map-PC' || page === 'map-mobile' || page === 'map'
+  var title = page === 'map-PC' || page === 'map-mobile'
     ? 'OSM道路網・地形連携ルートシミュレーター'
     : '重み付き最短経路問題 シミュレーター';
 

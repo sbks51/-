@@ -41,21 +41,31 @@
           ctx.fillRect(0, 0, canvas.width, canvas.height);
 
           var cWorld = latLngToWorld(centerLat, centerLng, zoom);
-          var topLeftX = cWorld.x - canvas.width / 2;
-          var topLeftY = cWorld.y - canvas.height / 2;
+          var bearing = getMapBearingRadians();
+          var absCos = Math.abs(Math.cos(bearing));
+          var absSin = Math.abs(Math.sin(bearing));
+          var coverageW = canvas.width * absCos + canvas.height * absSin;
+          var coverageH = canvas.height * absCos + canvas.width * absSin;
+          var topLeftX = cWorld.x - coverageW / 2;
+          var topLeftY = cWorld.y - coverageH / 2;
           var minTx = Math.floor(topLeftX / TILE_SIZE);
-          var maxTx = Math.floor((topLeftX + canvas.width) / TILE_SIZE);
+          var maxTx = Math.floor((topLeftX + coverageW) / TILE_SIZE);
           var minTy = Math.floor(topLeftY / TILE_SIZE);
-          var maxTy = Math.floor((topLeftY + canvas.height) / TILE_SIZE);
+          var maxTy = Math.floor((topLeftY + coverageH) / TILE_SIZE);
           var maxTile = Math.pow(2, zoom);
 
+          // 地図タイルのみ回転。操作UIや文字・マーカーは画面に対して水平に保つ。
+          ctx.save();
+          ctx.translate(canvas.width / 2, canvas.height / 2);
+          ctx.rotate(-bearing);
+          ctx.translate(-canvas.width / 2, -canvas.height / 2);
           for (var tx = minTx; tx <= maxTx; tx++) {
             for (var ty = minTy; ty <= maxTy; ty++) {
               if (ty < 0 || ty >= maxTile) continue;
               var wrappedTx = ((tx % maxTile) + maxTile) % maxTile;
               var img = getTileImage(tileType, zoom, wrappedTx, ty);
-              var dx = tx * TILE_SIZE - topLeftX;
-              var dy = ty * TILE_SIZE - topLeftY;
+              var dx = tx * TILE_SIZE - topLeftX + (canvas.width - coverageW) / 2;
+              var dy = ty * TILE_SIZE - topLeftY + (canvas.height - coverageH) / 2;
               if (img.complete && !img.failed && img.naturalWidth > 0) {
                 ctx.drawImage(img, dx, dy, TILE_SIZE, TILE_SIZE);
               } else {
@@ -67,6 +77,7 @@
               }
             }
           }
+          ctx.restore();
 
           ctx.lineCap = 'round';
           ctx.lineJoin = 'round';
@@ -154,7 +165,7 @@
             if (typeof currentHeading === 'number' && isFinite(currentHeading)) {
               ctx.save();
               ctx.translate(cp.x, cp.y);
-              ctx.rotate(currentHeading * Math.PI / 180);
+              // 地図自体が端末方位に追従するため、進行方向は画面上方に固定する。
               ctx.beginPath();
               ctx.moveTo(0, -34);
               ctx.lineTo(-9, -10);

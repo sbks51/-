@@ -42,6 +42,10 @@ function initializeMapApp() {
       drawMap();
       updateEndpointUI();
       setStatus('出発地を選んでください。地図をクリックすると指定できます。', '');
+      // スマートフォンでは起動時に現在地を自動取得する。
+      if (window.matchMedia && window.matchMedia('(max-width: 760px)').matches) {
+        locateCurrentPosition();
+      }
     }, 150);
   } catch (err) {
     setStatus('起動エラー: ' + err.message, 'error');

@@ -92,12 +92,13 @@ function resetEndpoints() {
   setStatus('出発地を選んでください。地図をクリックすると指定できます。', '');
 }
 
-function locateCurrentPosition() {
+function locateCurrentPosition(done) {
   var button = document.getElementById('locateMeBtn');
   var info = document.getElementById('currentLocationInfo');
   if (!navigator.geolocation) {
     info.textContent = '位置情報に非対応';
     setStatus('このブラウザでは位置情報を利用できません。', 'error');
+    if (done) done(false);
     return;
   }
   button.disabled = true;
@@ -114,25 +115,46 @@ function locateCurrentPosition() {
     if (zoom < 16) zoom = 16;
     drawMap();
     button.disabled = false;
-    button.textContent = '現在地へ移動';
+    button.textContent = '再取得';
     info.textContent = '取得済み・精度 約' + Math.round(currentLocation.accuracy) + 'm';
-    setStatus('現在地を取得しました。青い点が現在地、青い円が位置精度の目安です。', 'success');
+    setStatus('現在地を取得しました。', 'success');
+    if (done) done(true);
   }, function(error) {
     button.disabled = false;
-    button.textContent = '現在地を再取得';
+    button.textContent = '再取得';
     var message = '現在地を取得できませんでした。';
     if (error.code === 1) message += '位置情報の利用が許可されていません。ブラウザのサイト設定を確認してください。';
     else if (error.code === 2) message += '位置情報を確認できませんでした。端末の位置情報設定を確認してください。';
     else if (error.code === 3) message += '取得がタイムアウトしました。通信環境のよい場所で再試行してください。';
     info.textContent = '取得失敗';
     setStatus(message, 'error');
+    if (done) done(false);
   }, {
     enableHighAccuracy: true,
     timeout: 20000,
-    maximumAge: 10000
+    maximumAge: 0
   });
 }
 
+function refreshAllData() {
+  var button = document.getElementById('locateMeBtn');
+  button.disabled = true;
+  button.textContent = '再取得中...';
+  locateCurrentPosition(function() {
+    if (startPoint && goalPoint) {
+      routeGeneration++;
+      routeLoading = false;
+      routeDataCache = {};
+      loadRouteNetwork();
+    } else {
+      button.disabled = false;
+      button.textContent = '再取得';
+      if (currentLocation) {
+        setStatus('現在地を再取得しました。出発地と目的地を設定すると道路データを取得します。', 'success');
+      }
+    }
+  });
+}
 
 function enableHeadingTracking() {
   var button = document.getElementById('startHeadingBtn');
@@ -556,8 +578,9 @@ function initMapUI() {
   });
 
   document.getElementById('searchPlaceBtn').addEventListener('click', searchPlace);
-  document.getElementById('locateMeBtn').addEventListener('click', locateCurrentPosition);
-  document.getElementById('startHeadingBtn').addEventListener('click', enableHeadingTracking);
+  document.getElementById('locateMeBtn').addEventListener('click', refreshAllData);
+  var headingButton = document.getElementById('startHeadingBtn');
+  if (headingButton) headingButton.addEventListener('click', enableHeadingTracking);
   document.getElementById('placeInput').addEventListener('keydown', function(e) {
     if (e.key === 'Enter') searchPlace();
   });

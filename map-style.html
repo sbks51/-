@@ -1037,4 +1037,10 @@
     @media (prefers-reduced-motion: reduce) and (max-width: 760px) {
       .sidebar { transition: none; }
     }
+
+    /* Compass controls are available on phones only. */
+    @media (min-width: 761px) {
+      #startHeadingBtn,
+      #currentHeadingInfo { display: none !important; }
+    }
 </style>

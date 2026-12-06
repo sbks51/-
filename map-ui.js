@@ -208,6 +208,16 @@ function enableHeadingTracking() {
       if (heading === null || !isFinite(heading)) return;
       currentHeading = (heading + 360) % 360;
 
+      // 方位表示は15度の地図追従判定とは独立して、センサー値ごとに更新する。
+      var headingDisplay = document.getElementById('currentHeadingDisplay');
+      if (headingDisplay) {
+        var directions = ['北', '北東', '東', '南東', '南', '南西', '西', '北西'];
+        var directionIndex = Math.round(currentHeading / 45) % 8;
+        headingDisplay.textContent =
+          '方位：' + directions[directionIndex] + ' ' +
+          String(Math.round(currentHeading)).padStart(3, '0') + '°';
+      }
+
       // 最後に地図が追従した方角から15度を超えた場合だけ回転を更新する。
       if (mapBearingHeading === null || typeof mapBearingHeading !== 'number') {
         mapBearingHeading = currentHeading;

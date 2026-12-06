@@ -852,6 +852,65 @@
         border-color: rgba(255,255,255,0.28);
       }
 
+      /* Emphasize the muted blue-gray #9BABBF while preserving translucency */
+      .map-wrapper::after {
+        background:
+          linear-gradient(145deg, rgba(155,171,191,0.18), rgba(155,171,191,0.08)),
+          radial-gradient(ellipse at 18% 12%, rgba(228,234,242,0.20), transparent 64%);
+      }
+      .zoom-controls,
+      .location-controls,
+      .tile-switch,
+      .map-overlay-legend {
+        border-color: rgba(155,171,191,0.52);
+      }
+      .zoom-controls button,
+      .tile-switch button,
+      .location-controls button,
+      #currentLocationInfo,
+      #currentHeadingInfo {
+        background: rgba(155,171,191,0.24);
+        border-color: rgba(155,171,191,0.48);
+      }
+      .sidebar {
+        background: rgba(155,171,191,0.30);
+        border-color: rgba(155,171,191,0.58);
+      }
+      .sheet-handle {
+        background: linear-gradient(180deg, rgba(155,171,191,0.34), rgba(155,171,191,0.16));
+      }
+      .sidebar-content {
+        background: linear-gradient(160deg, rgba(155,171,191,0.14), rgba(155,171,191,0.07));
+      }
+      .section-box,
+      .endpoint-card,
+      .metric-card {
+        background: rgba(155,171,191,0.24);
+        border-color: rgba(155,171,191,0.48);
+      }
+      .search-row input {
+        background: rgba(155,171,191,0.22);
+        border-color: rgba(155,171,191,0.52);
+      }
+      button.btn-mode,
+      button.btn-reset,
+      button.btn-sub {
+        background: rgba(155,171,191,0.28);
+        border-color: rgba(155,171,191,0.54);
+      }
+      .status-text,
+      .status-text.error,
+      .status-text.success,
+      .badge {
+        background: rgba(155,171,191,0.28);
+        border-color: rgba(155,171,191,0.48);
+      }
+      .slider-header span.val,
+      .badge,
+      .sheet-handle-bar {
+        color: #556773;
+      }
+
     }
     /* Small phones */
     @media (max-width: 390px) and (max-width: 760px) {

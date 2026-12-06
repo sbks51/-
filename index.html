@@ -241,6 +241,122 @@
         }
         #modeHintBanner { font-size: 9px !important; }
       }
+
+      /* Mobile readability: larger type, icons and touch targets */
+      @media (max-width: 1100px), (pointer: coarse) {
+        body > header h1 { font-size: 19px !important; line-height: 1.45 !important; }
+        body > header label,
+        body > header select { font-size: 14px !important; }
+        body > header select { min-height: 42px !important; }
+        #btnThemeToggle, #btnShowInfo {
+          min-width: 48px !important;
+          min-height: 48px !important;
+          font-size: 14px !important;
+        }
+        #btnThemeToggle svg, #btnShowInfo svg {
+          width: 24px !important; height: 24px !important;
+        }
+
+        body > main { font-size: 16px !important; }
+        body > main button,
+        body > main label,
+        body > main select,
+        body > main input,
+        body > main th,
+        body > main td {
+          font-size: 15px !important;
+        }
+        body > main button { min-height: 46px !important; }
+        body .mode-btn {
+          min-height: 64px !important;
+          padding: 9px 4px !important;
+          font-size: 14px !important;
+          line-height: 1.35 !important;
+          gap: 5px !important;
+        }
+        body .mode-btn svg {
+          width: 25px !important; height: 25px !important;
+          flex: 0 0 auto !important;
+        }
+        body > main > div:first-child > div:first-child > div:last-child > div {
+          min-height: 48px !important;
+          padding: 8px !important;
+        }
+        body > main > div:first-child > div:first-child select {
+          min-height: 42px !important;
+          font-size: 15px !important;
+        }
+
+        #modeHintBanner {
+          font-size: 14px !important;
+          line-height: 1.6 !important;
+          padding: 10px !important;
+        }
+        #modeHintBanner svg { width: 20px !important; height: 20px !important; }
+        .zoom-btn {
+          width: 42px !important; height: 42px !important;
+          min-width: 42px !important; font-size: 23px !important;
+        }
+        .zoom-reset-btn {
+          min-height: 42px !important;
+          padding: 0 10px !important;
+          font-size: 13px !important;
+        }
+        #zoomLevel { font-size: 14px !important; }
+        #btnClearGraph { font-size: 14px !important; }
+
+        #graphLegend {
+          font-size: 13px !important;
+          line-height: 1.5 !important;
+          padding: 12px !important;
+        }
+        #graphLegend span[class*="w-3"],
+        #graphLegend span[class*="w-4"] {
+          transform: scale(1.25);
+          transform-origin: center;
+        }
+        #btnGraphFocus {
+          width: 48px !important; height: 48px !important;
+        }
+        #btnGraphFocus svg { width: 25px !important; height: 25px !important; }
+
+        #btnReset, #btnPrev, #btnPlayPause, #btnNext {
+          min-height: 52px !important;
+          font-size: 14px !important;
+          padding: 10px 5px !important;
+        }
+        #btnReset svg, #btnPrev svg, #btnPlayPause svg, #btnNext svg {
+          width: 21px !important; height: 21px !important;
+        }
+        body > main > div:last-child h2,
+        body > main > div:last-child h3 {
+          font-size: 18px !important;
+          line-height: 1.45 !important;
+        }
+        body > main > div:last-child p,
+        body > main > div:last-child li,
+        body > main > div:last-child span {
+          font-size: 15px !important;
+          line-height: 1.65 !important;
+        }
+        body > main > div:last-child > div:first-child > div:last-child {
+          padding: 16px !important;
+        }
+        body table { min-width: 520px !important; }
+        body table th, body table td {
+          font-size: 15px !important;
+          padding: 11px 10px !important;
+          line-height: 1.5 !important;
+        }
+        #tableSubNote { font-size: 13px !important; }
+
+        #weightModal, #infoModal { font-size: 16px !important; }
+        #weightModal button, #infoModal button,
+        #weightModal input { font-size: 16px !important; min-height: 46px !important; }
+        #infoModal h2 { font-size: 21px !important; }
+        #infoModal h3, #infoModal h4 { font-size: 18px !important; }
+        #infoModal p, #infoModal li { font-size: 15px !important; line-height: 1.7 !important; }
+      }
     </style>
 
 
@@ -532,6 +648,6 @@
     </div>
 
     <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
-    <script src="https://cdn.jsdelivr.net/gh/sbks51/-@03fa1e054c1ece47b53e46cdfd536c8916d50da3/index.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/sbks51/-@17a96dff65553bb50ed0649527ed898cd326b200/index.js"></script>
 </body>
 </html>

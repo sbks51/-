@@ -481,7 +481,7 @@ function fetchRouteAttempt(radius, attemptIndex, generation) {
     }
 
     var test = runDijkstra(startNodeId, goalNodeId, function(edge) { return edge.dist; });
-    if (!isFinite(test.totalCost) || test.pathNodes.length < 2) {
+    if (!isFinite(test.totalCost) || test.pathNodes.length === 0) {
       tryNext('道路網がつながっていないため、取得範囲を広げます。');
       return;
     }

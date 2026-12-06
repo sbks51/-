@@ -246,7 +246,8 @@ function serverFetchMapData(route) {
           id: node.id,
           lat: node.lat,
           lng: node.lng,
-          ele: 0,
+          ele: null,
+          eleSource: 'unavailable',
           hasSignal: !!signalMap[node.id]
         });
       }
@@ -256,14 +257,77 @@ function serverFetchMapData(route) {
       return { ok: false, error: 'この範囲に道路データがありません。' };
     }
 
+    // OSM ID順ではなく、道路網全体に空間的に分散するよう標高取得地点を選ぶ。
+    // 35地点に制限し、GSI標高APIへの同時リクエスト数を抑える。
     var maxSamples = 35;
     var samples = [];
+
     if (nodes.length <= maxSamples) {
       samples = nodes.slice();
     } else {
+      var meanLat = nodes.reduce(function(sum, node) { return sum + node.lat; }, 0) / nodes.length;
+      var lngScale = Math.cos(meanLat * Math.PI / 180);
+      var centroidX = 0;
+      var centroidY = 0;
+
+      nodes.forEach(function(node) {
+        centroidX += node.lng * lngScale;
+        centroidY += node.lat;
+      });
+      centroidX /= nodes.length;
+      centroidY /= nodes.length;
+
+      var selected = new Array(nodes.length).fill(false);
+      var minDistanceSquared = new Array(nodes.length).fill(Infinity);
+
       for (var si = 0; si < maxSamples; si++) {
-        samples.push(nodes[Math.floor(si * (nodes.length - 1) / (maxSamples - 1))]);
+        var nextIndex = -1;
+        var farthestDistanceSquared = -1;
+
+        if (si === 0) {
+          for (var ni = 0; ni < nodes.length; ni++) {
+            var firstX = nodes[ni].lng * lngScale;
+            var firstY = nodes[ni].lat;
+            var firstDistanceSquared =
+              Math.pow(firstX - centroidX, 2) + Math.pow(firstY - centroidY, 2);
+            if (firstDistanceSquared > farthestDistanceSquared) {
+              farthestDistanceSquared = firstDistanceSquared;
+              nextIndex = ni;
+            }
+          }
+        } else {
+          var lastSample = nodes[samples[samples.length - 1]._sampleIndex];
+          var lastX = lastSample.lng * lngScale;
+          var lastY = lastSample.lat;
+
+          for (var ni2 = 0; ni2 < nodes.length; ni2++) {
+            if (selected[ni2]) continue;
+            var x = nodes[ni2].lng * lngScale;
+            var y = nodes[ni2].lat;
+            var distanceSquared =
+              Math.pow(x - lastX, 2) + Math.pow(y - lastY, 2);
+            minDistanceSquared[ni2] = Math.min(minDistanceSquared[ni2], distanceSquared);
+            if (minDistanceSquared[ni2] > farthestDistanceSquared) {
+              farthestDistanceSquared = minDistanceSquared[ni2];
+              nextIndex = ni2;
+            }
+          }
+        }
+
+        if (nextIndex < 0 || (si > 0 && farthestDistanceSquared <= 0)) break;
+        selected[nextIndex] = true;
+        var selectedNode = nodes[nextIndex];
+        // 配列インデックスは選択処理用に一時保存し、API送信時には通常の座標だけを使う。
+        samples.push({
+          id: selectedNode.id,
+          lat: selectedNode.lat,
+          lng: selectedNode.lng,
+          _sampleIndex: nextIndex
+        });
       }
+      samples = samples.map(function(sample) {
+        return { id: sample.id, lat: sample.lat, lng: sample.lng };
+      });
     }
 
     var requests = samples.map(function(sample) {
@@ -300,29 +364,86 @@ function serverFetchMapData(route) {
       }
     }
 
-    if (validSamples.length) {
-      for (var ni = 0; ni < nodes.length; ni++) {
-        var target = nodes[ni];
-        var nearest = validSamples[0];
-        var minDistance = Infinity;
-        for (var vi = 0; vi < validSamples.length; vi++) {
-          var candidate = validSamples[vi];
-          var latDiff = target.lat - candidate.lat;
-          var lngDiff = (target.lng - candidate.lng) * Math.cos(target.lat * Math.PI / 180);
-          var d2 = latDiff * latDiff + lngDiff * lngDiff;
-          if (d2 < minDistance) {
-            minDistance = d2;
-            nearest = candidate;
-          }
+    // 3地点以上の標高が得られた場合、近傍4地点の逆距離加重法で補間する。
+    // 標高が1～2地点しか得られない場合は、未取得地点を平坦と誤認させないため補間しない。
+    var minimumElevationSamples = 3;
+    var maxInterpolationDistance = 1500;
+    var interpolatedNodeCount = 0;
+    var unavailableNodeCount = 0;
+
+    for (var ni3 = 0; ni3 < nodes.length; ni3++) {
+      var target = nodes[ni3];
+      var nearestSamples = [];
+      var exactSample = null;
+
+      for (var vi = 0; vi < validSamples.length; vi++) {
+        var candidate = validSamples[vi];
+        var meanTargetLat = (target.lat + candidate.lat) / 2;
+        var latMeters = (target.lat - candidate.lat) * 110540;
+        var lngMeters = (target.lng - candidate.lng) *
+          111320 * Math.cos(meanTargetLat * Math.PI / 180);
+        var distanceSquaredMeters = latMeters * latMeters + lngMeters * lngMeters;
+
+        if (distanceSquaredMeters <= 0.25) {
+          exactSample = candidate;
+          break;
         }
-        target.ele = nearest.ele;
+
+        var insertionIndex = nearestSamples.length;
+        while (insertionIndex > 0 &&
+               nearestSamples[insertionIndex - 1].distanceSquared > distanceSquaredMeters) {
+          insertionIndex--;
+        }
+        nearestSamples.splice(insertionIndex, 0, {
+          sample: candidate,
+          distanceSquared: distanceSquaredMeters
+        });
+        if (nearestSamples.length > 4) nearestSamples.pop();
+      }
+
+      if (exactSample) {
+        target.ele = exactSample.ele;
+        target.eleSource = 'sample';
+        continue;
+      }
+
+      if (validSamples.length < minimumElevationSamples || !nearestSamples.length ||
+          Math.sqrt(nearestSamples[0].distanceSquared) > maxInterpolationDistance) {
+        unavailableNodeCount++;
+        continue;
+      }
+
+      var weightedElevation = 0;
+      var totalWeight = 0;
+      for (var wi = 0; wi < nearestSamples.length; wi++) {
+        var inverseDistanceWeight = 1 / nearestSamples[wi].distanceSquared;
+        weightedElevation += nearestSamples[wi].sample.ele * inverseDistanceWeight;
+        totalWeight += inverseDistanceWeight;
+      }
+
+      if (totalWeight > 0) {
+        target.ele = weightedElevation / totalWeight;
+        target.eleSource = 'interpolated';
+        interpolatedNodeCount++;
+      } else {
+        unavailableNodeCount++;
       }
     }
+
+    var elevationSampleCount = validSamples.length;
 
     console.log('serverFetchMapData完了 nodes=' + nodes.length +
       ' ways=' + ways.length + ' radius=' + radius +
       ' elapsed=' + (Date.now() - startedAt) + 'ms');
-    return { ok: true, nodes: nodes, ways: ways, radiusMeters: radius };
+    return {
+      ok: true,
+      nodes: nodes,
+      ways: ways,
+      radiusMeters: radius,
+      elevationSampleCount: elevationSampleCount,
+      elevationInterpolatedNodeCount: interpolatedNodeCount,
+      elevationUnavailableNodeCount: unavailableNodeCount
+    };
   } catch (error) {
     console.error('serverFetchMapData error: ' + error +
       '\n経過時間: ' + (Date.now() - startedAt) + ' ms');

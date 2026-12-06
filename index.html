@@ -26,6 +26,222 @@
     
     <?!= include('style'); ?>
 
+    <!-- Mobile layout overrides: index.html only -->
+    <style>
+      @media (max-width: 767px) {
+        html, body {
+          width: 100%;
+          min-height: 100%;
+          height: auto !important;
+          overflow-x: hidden !important;
+          overflow-y: auto !important;
+          -webkit-text-size-adjust: 100%;
+        }
+        body { display: flex !important; flex-direction: column !important; }
+        body > header {
+          position: relative !important;
+          padding: 12px !important;
+        }
+        body > header > div {
+          display: flex !important;
+          flex-direction: column !important;
+          align-items: stretch !important;
+          gap: 12px !important;
+        }
+        body > header > div > div:first-child { min-width: 0; }
+        body > header h1 {
+          font-size: 16px !important;
+          line-height: 1.4 !important;
+        }
+        body > header > div > div:last-child {
+          display: grid !important;
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto !important;
+          gap: 6px !important;
+          align-items: stretch !important;
+        }
+        body > header > div > div:last-child > div {
+          min-width: 0 !important;
+          padding: 7px 8px !important;
+        }
+        body > header select {
+          max-width: 100% !important;
+          width: 100% !important;
+          min-width: 0 !important;
+          font-size: 11px !important;
+        }
+        #btnThemeToggle {
+          min-width: 40px !important;
+          padding: 0 8px !important;
+        }
+        #btnThemeToggle span { display: none !important; }
+        #btnShowInfo { width: 40px !important; min-width: 40px !important; }
+        body > main {
+          display: flex !important;
+          flex-direction: column !important;
+          width: 100% !important;
+          max-width: none !important;
+          padding: 8px !important;
+          gap: 10px !important;
+          overflow: visible !important;
+        }
+        body > main > div:first-child {
+          display: flex !important;
+          flex-direction: column !important;
+          width: 100% !important;
+          height: auto !important;
+          gap: 8px !important;
+        }
+        /* Editing toolbar */
+        body > main > div:first-child > div:first-child {
+          display: flex !important;
+          flex-direction: column !important;
+          align-items: stretch !important;
+          gap: 8px !important;
+          padding: 9px !important;
+        }
+        body > main > div:first-child > div:first-child > div:first-child {
+          display: grid !important;
+          grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+          gap: 5px !important;
+          width: 100% !important;
+        }
+        body .mode-btn {
+          min-width: 0 !important;
+          min-height: 54px !important;
+          padding: 6px 2px !important;
+          font-size: 10px !important;
+          white-space: normal !important;
+        }
+        body .mode-btn span { overflow-wrap: anywhere; }
+        body > main > div:first-child > div:first-child > div:last-child {
+          display: grid !important;
+          grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+          gap: 6px !important;
+          width: 100% !important;
+          margin: 0 !important;
+        }
+        body > main > div:first-child > div:first-child > div:last-child > div {
+          min-width: 0 !important;
+          display: grid !important;
+          grid-template-columns: auto auto minmax(0, 1fr) !important;
+          justify-content: stretch !important;
+          padding: 7px !important;
+        }
+        body > main > div:first-child > div:first-child select {
+          width: 100% !important;
+          min-width: 0 !important;
+          font-size: 12px !important;
+        }
+        /* Graph */
+        body > main > div:first-child > div:nth-child(2) {
+          width: 100% !important;
+          height: 54svh !important;
+          min-height: 350px !important;
+          max-height: 560px !important;
+          flex: none !important;
+        }
+        #modeHintBanner {
+          display: flex !important;
+          flex-wrap: wrap !important;
+          gap: 6px !important;
+          padding: 8px !important;
+          font-size: 10px !important;
+          line-height: 1.5 !important;
+        }
+        #modeHintBanner > span:first-child {
+          flex: 1 1 100% !important;
+        }
+        #modeHintBanner > div {
+          margin-left: 0 !important;
+        }
+        #btnClearGraph { margin-left: auto !important; }
+        #canvasWrapper {
+          width: 100% !important;
+          min-height: 0 !important;
+          height: auto !important;
+          flex: 1 1 0% !important;
+        }
+        #graphCanvas { width: 100% !important; height: 100% !important; }
+        #graphLegend {
+          padding: 8px 10px !important;
+          gap: 6px 12px !important;
+          font-size: 10px !important;
+        }
+        #graphLegend > div:last-child {
+          gap: 6px 12px !important;
+        }
+        /* Playback controls */
+        body > main > div:first-child > div:nth-child(3) {
+          display: flex !important;
+          flex-direction: column !important;
+          align-items: stretch !important;
+          gap: 9px !important;
+          padding: 10px !important;
+        }
+        body > main > div:first-child > div:nth-child(3) > div:first-child {
+          display: grid !important;
+          grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+          gap: 6px !important;
+        }
+        #btnReset, #btnPrev, #btnPlayPause, #btnNext {
+          min-width: 0 !important;
+          min-height: 42px !important;
+          justify-content: center !important;
+          padding: 8px 4px !important;
+          font-size: 11px !important;
+        }
+        #btnPlayPause { min-width: 0 !important; }
+        body > main > div:first-child > div:nth-child(3) > div:last-child {
+          display: grid !important;
+          grid-template-columns: auto minmax(0, 1fr) !important;
+          gap: 10px !important;
+          width: 100% !important;
+          min-width: 0 !important;
+        }
+        /* Explanation and distance table */
+        body > main > div:last-child {
+          display: flex !important;
+          flex-direction: column !important;
+          width: 100% !important;
+          min-width: 0 !important;
+          min-height: 0 !important;
+          gap: 8px !important;
+        }
+        body > main > div:last-child > div:first-child,
+        body > main > div:last-child > div:last-child {
+          width: 100% !important;
+          min-width: 0 !important;
+        }
+        body > main > div:last-child > div:first-child > div:last-child {
+          padding: 12px !important;
+          min-height: 0 !important;
+        }
+        body > main > div:last-child > div:last-child {
+          min-height: 280px !important;
+        }
+        body > main > div:last-child > div:last-child > div:nth-child(2) {
+          overflow-x: auto !important;
+          -webkit-overflow-scrolling: touch;
+        }
+        body table { min-width: 470px !important; }
+        #weightModal, #infoModal { padding: 12px !important; }
+        #infoModal > div {
+          max-height: 88svh !important;
+        }
+      }
+      @media (max-width: 380px) {
+        body > header > div > div:last-child {
+          grid-template-columns: minmax(0,1fr) minmax(0,1fr) 38px 38px !important;
+        }
+        body > main > div:first-child > div:nth-child(2) {
+          height: 50svh !important;
+          min-height: 320px !important;
+        }
+        #modeHintBanner { font-size: 9px !important; }
+      }
+    </style>
+
+
 </head>
 <body class="min-h-screen flex flex-col">
 

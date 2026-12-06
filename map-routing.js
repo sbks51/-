@@ -121,61 +121,120 @@
           var dist = {};
           var prev = {};
           var visited = {};
-          var active = {};
           var allIds = Object.keys(graphNodes);
+          var heap = [];
+
+          function pushHeap(id, distance) {
+            var item = { id: id, distance: distance };
+            heap.push(item);
+            var index = heap.length - 1;
+
+            while (index > 0) {
+              var parentIndex = Math.floor((index - 1) / 2);
+              if (heap[parentIndex].distance <= item.distance) break;
+              heap[index] = heap[parentIndex];
+              index = parentIndex;
+            }
+            heap[index] = item;
+          }
+
+          function popHeap() {
+            if (!heap.length) return null;
+            var root = heap[0];
+            var last = heap.pop();
+
+            if (heap.length) {
+              var index = 0;
+              while (true) {
+                var left = index * 2 + 1;
+                var right = left + 1;
+                if (left >= heap.length) break;
+
+                var smaller = right < heap.length &&
+                  heap[right].distance < heap[left].distance ? right : left;
+                if (heap[smaller].distance >= last.distance) break;
+
+                heap[index] = heap[smaller];
+                index = smaller;
+              }
+              heap[index] = last;
+            }
+            return root;
+          }
 
           for (var i = 0; i < allIds.length; i++) {
             dist[allIds[i]] = Infinity;
             prev[allIds[i]] = null;
           }
+
+          if (!graphNodes[startId] || !graphNodes[goalId]) {
+            return { pathNodes: [], pathEdges: [], totalCost: Infinity };
+          }
+
           dist[startId] = 0;
-          active[startId] = true;
+          pushHeap(startId, 0);
 
-          while (true) {
-            var u = null;
-            var best = Infinity;
-            var activeKeys = Object.keys(active);
-            if (activeKeys.length === 0) break;
+          while (heap.length) {
+            var current = popHeap();
+            var u = current.id;
 
-            for (var j = 0; j < activeKeys.length; j++) {
-              var id = activeKeys[j];
-              if (dist[id] < best) {
-                best = dist[id];
-                u = id;
-              }
-            }
-            if (!u || u === goalId) break;
-            delete active[u];
+            // より短い経路が後から登録された場合、古いキュー要素は無視する。
+            if (current.distance !== dist[u] || visited[u]) continue;
             visited[u] = true;
+
+            if (u === goalId) break;
 
             var neighbors = graphNodes[u].adj;
             for (var k = 0; k < neighbors.length; k++) {
               var to = neighbors[k].to;
               var edge = neighbors[k].edge;
               if (visited[to]) continue;
-              var alt = dist[u] + weightFn(edge, u);
-              if (alt < dist[to]) {
-                dist[to] = alt;
+
+              var edgeCost = Number(weightFn(edge, u));
+              if (!isFinite(edgeCost) || edgeCost < 0) continue;
+
+              var alternative = dist[u] + edgeCost;
+              if (alternative < dist[to]) {
+                dist[to] = alternative;
                 prev[to] = { node: u, edge: edge };
-                active[to] = true;
+                pushHeap(to, alternative);
               }
             }
           }
 
+          if (!isFinite(dist[goalId])) {
+            return { pathNodes: [], pathEdges: [], totalCost: Infinity };
+          }
+
           var pathNodes = [];
           var pathEdges = [];
-          var curr = goalId;
-          while (curr) {
-            pathNodes.unshift(curr);
-            if (prev[curr]) {
-              pathEdges.unshift(prev[curr].edge);
-              curr = prev[curr].node;
-            } else {
-              curr = null;
+          var currentNode = goalId;
+
+          while (currentNode !== null && currentNode !== undefined) {
+            pathNodes.unshift(currentNode);
+            if (currentNode === startId) break;
+
+            var previous = prev[currentNode];
+            if (!previous) {
+              pathNodes = [];
+              pathEdges = [];
+              break;
             }
+            pathEdges.unshift(previous.edge);
+            currentNode = previous.node;
           }
-          return { pathNodes: pathNodes, pathEdges: pathEdges, totalCost: dist[goalId] };
+
+          if (!pathNodes.length || pathNodes[0] !== startId) {
+            return { pathNodes: [], pathEdges: [], totalCost: Infinity };
+          }
+
+          return {
+            pathNodes: pathNodes,
+            pathEdges: pathEdges,
+            totalCost: dist[goalId]
+          };
         }
+
 
         function updateSimulation() {
           var w = getWeights();

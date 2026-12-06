@@ -1118,17 +1118,17 @@ function buildBellmanFordSteps() {
                 const distVal = currentStep.dist[node.id];
                 if (distVal !== undefined) {
                     const label = distVal === Infinity ? '∞' : distVal;
-                    const badgeY = node.y - NODE_RADIUS - 11;
+                    const badgeY = node.y - NODE_RADIUS - 11 * canvasScale;
 
                     ctx.font = `bold ${11 * canvasScale}px Inter, sans-serif`;
                     const textW = ctx.measureText(label).width;
-                    const boxW = Math.max(22, textW + 10);
+                    const boxW = Math.max(22 * canvasScale, textW + 10 * canvasScale);
 
                     ctx.fillStyle = isLight
                         ? (distVal === Infinity ? '#E8E9E3' : '#FFFFFF')
                         : (distVal === Infinity ? 'rgba(205, 209, 196, 0.88)' : '#30323D');
                     ctx.beginPath();
-                    ctx.roundRect(node.x - boxW / 2, badgeY - 9, boxW, 18, 6);
+                    ctx.roundRect(node.x - boxW / 2, badgeY - 9 * canvasScale, boxW, 18 * canvasScale, 6 * canvasScale);
                     ctx.fill();
 
                     ctx.fillStyle = isLight || distVal === Infinity ? '#30323D' : '#CDD1C4';

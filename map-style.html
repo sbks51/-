@@ -681,6 +681,100 @@
         box-shadow: 0 8px 26px rgba(46,59,64,0.14);
       }
 
+      /* Airier, softer glass treatment — mobile only */
+      .map-wrapper::after {
+        background:
+          linear-gradient(145deg, rgba(228,234,242,0.10), rgba(155,171,191,0.07)),
+          radial-gradient(ellipse at 18% 12%, rgba(255,255,255,0.25), transparent 64%),
+          radial-gradient(ellipse at 82% 78%, rgba(228,234,242,0.14), transparent 62%);
+      }
+      .zoom-controls,
+      .location-controls,
+      .tile-switch,
+      .map-overlay-legend {
+        background: rgba(228,234,242,0.48);
+        border-color: rgba(228,234,242,0.46);
+        box-shadow: 0 10px 34px rgba(46,59,64,0.075);
+        -webkit-backdrop-filter: blur(30px) saturate(1.12) brightness(1.06);
+        backdrop-filter: blur(30px) saturate(1.12) brightness(1.06);
+      }
+      .zoom-controls button,
+      .tile-switch button,
+      .location-controls button {
+        background: rgba(228,234,242,0.42);
+        border-color: rgba(228,234,242,0.52);
+        box-shadow: 0 3px 14px rgba(46,59,64,0.045);
+      }
+      #currentLocationInfo,
+      #currentHeadingInfo {
+        background: rgba(228,234,242,0.52);
+        border-color: rgba(228,234,242,0.50);
+      }
+      .sidebar {
+        background: rgba(228,234,242,0.60);
+        border-color: rgba(228,234,242,0.58);
+        box-shadow:
+          0 -16px 54px rgba(46,59,64,0.12),
+          inset 0 1px 0 rgba(255,255,255,0.62);
+        -webkit-backdrop-filter: blur(38px) saturate(1.16) brightness(1.07);
+        backdrop-filter: blur(38px) saturate(1.16) brightness(1.07);
+      }
+      .sheet-handle {
+        background: linear-gradient(180deg, rgba(255,255,255,0.38), rgba(228,234,242,0.18));
+      }
+      .sheet-handle-bar { opacity: 0.62; }
+      .sidebar-header {
+        background: linear-gradient(115deg, rgba(46,59,64,0.76), rgba(85,103,115,0.68));
+        border-bottom-color: rgba(228,234,242,0.22);
+        -webkit-backdrop-filter: blur(32px) saturate(1.10);
+        backdrop-filter: blur(32px) saturate(1.10);
+      }
+      .sidebar-content {
+        background: linear-gradient(160deg, rgba(228,234,242,0.22), rgba(204,208,217,0.14));
+      }
+      .section-box,
+      .endpoint-card,
+      .metric-card {
+        background: rgba(228,234,242,0.43);
+        border-color: rgba(255,255,255,0.54);
+        box-shadow:
+          0 8px 28px rgba(46,59,64,0.035),
+          inset 0 1px 0 rgba(255,255,255,0.48);
+        -webkit-backdrop-filter: blur(26px) saturate(1.10);
+        backdrop-filter: blur(26px) saturate(1.10);
+      }
+      .search-row input {
+        background: rgba(228,234,242,0.58);
+        border-color: rgba(255,255,255,0.58);
+      }
+      .search-row button,
+      button.btn-primary {
+        background: linear-gradient(135deg, rgba(85,103,115,0.82), rgba(46,59,64,0.78));
+        box-shadow: 0 5px 18px rgba(46,59,64,0.10);
+      }
+      button.btn-mode,
+      button.btn-reset,
+      button.btn-sub {
+        background: rgba(204,208,217,0.40);
+        border-color: rgba(255,255,255,0.52);
+        box-shadow: 0 4px 16px rgba(46,59,64,0.04);
+      }
+      button.btn-mode.active,
+      .tile-switch button.active {
+        background: rgba(85,103,115,0.78);
+        border-color: rgba(228,234,242,0.42);
+      }
+      .status-text,
+      .status-text.error,
+      .status-text.success {
+        background: rgba(204,208,217,0.42);
+        border-color: rgba(155,171,191,0.42);
+      }
+      .badge {
+        background: rgba(155,171,191,0.20);
+        border-color: rgba(85,103,115,0.18);
+      }
+
     }
     /* Small phones */
     @media (max-width: 390px) and (max-width: 760px) {

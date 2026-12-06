@@ -1,6 +1,9 @@
 // 道路評価・重み計算・最短経路探索
         function evaluateOsmTags(tags, hasSignalEnd) {
+          tags = tags || {};
           var hw = tags.highway || 'unclassified';
+
+          // 交通量は実測値ではなく、OSMの道路種別からの推定値。
           var traffic = 0.4;
           if (hw === 'trunk' || hw === 'primary') traffic = 0.95;
           else if (hw === 'secondary') traffic = 0.75;
@@ -8,36 +11,74 @@
           else if (hw === 'residential' || hw === 'living_street') traffic = 0.2;
           else if (hw === 'cycleway' || hw === 'footway' || hw === 'path') traffic = 0.05;
 
-          var widthStress = 0.5;
-          if (tags.width) {
-            var w = parseFloat(tags.width);
-            if (!isNaN(w)) widthStress = Math.max(0, Math.min(1, 1 - (w - 2) / 10));
-          } else if (tags.lanes) {
+          // 幅は実幅、車線数、道路種別の順で推定根拠を選ぶ。
+          var widthStress = null;
+          var widthSource = 'unknown';
+          if (tags.width !== undefined && tags.width !== null && tags.width !== '') {
+            var measuredWidth = parseFloat(String(tags.width).replace(/m$/i, '').trim());
+            if (isFinite(measuredWidth) && measuredWidth > 0) {
+              widthStress = Math.max(0, Math.min(1, 1 - (measuredWidth - 2) / 10));
+              widthSource = 'width';
+            }
+          }
+          if (widthStress === null && tags.lanes !== undefined && tags.lanes !== null) {
             var lanes = parseInt(tags.lanes, 10);
-            widthStress = lanes >= 4 ? 0.1 : (lanes >= 2 ? 0.3 : 0.7);
-          } else {
+            if (isFinite(lanes) && lanes > 0) {
+              widthStress = lanes >= 4 ? 0.1 : (lanes >= 2 ? 0.3 : 0.7);
+              widthSource = 'lanes';
+            }
+          }
+          if (widthStress === null) {
             if (hw === 'trunk' || hw === 'primary' || hw === 'secondary') widthStress = 0.15;
             else if (hw === 'tertiary') widthStress = 0.35;
             else if (hw === 'residential') widthStress = 0.65;
             else widthStress = 0.85;
+            widthSource = 'highway';
           }
 
-          var hasCycleway = tags.cycleway || tags['cycleway:left'] || tags['cycleway:right'] || hw === 'cycleway';
-          var bikelaneStress = (hasCycleway && hasCycleway !== 'no') ? 0.0 : 1.0;
+          // 自転車レーン情報がない場合は「なし」と断定せず、不明として扱う。
+          var cyclewayValues = [
+            tags.cycleway,
+            tags['cycleway:left'],
+            tags['cycleway:right'],
+            tags['cycleway:both']
+          ].map(function(value) { return String(value || '').toLowerCase(); })
+            .filter(function(value) { return value !== ''; });
+          var hasMappedCycleway = cyclewayValues.some(function(value) {
+            return value !== 'no' && value !== 'none';
+          });
+          var allCyclewaysExplicitlyAbsent = cyclewayValues.length > 0 &&
+            cyclewayValues.every(function(value) { return value === 'no' || value === 'none'; });
+          var bikelane = hw === 'cycleway' || hasMappedCycleway
+            ? 0.0
+            : (allCyclewaysExplicitlyAbsent ? 1.0 : null);
 
-          var surf = tags.surface || 'asphalt';
-          var surfaceStress = 0.1;
-          if (surf === 'paved' || surf === 'asphalt' || surf === 'concrete') surfaceStress = 0.1;
-          else if (surf === 'paving_stones' || surf === 'sett') surfaceStress = 0.5;
-          else if (surf === 'cobblestone' || surf === 'gravel' || surf === 'unpaved' || surf === 'dirt' || surf === 'sand') surfaceStress = 0.9;
+          // 路面情報が未登録、または評価対象外の値なら不明とする。
+          var surfaceStress = null;
+          var surf = String(tags.surface || '').toLowerCase();
+          if (['paved', 'asphalt', 'concrete', 'concrete:lanes'].indexOf(surf) !== -1) {
+            surfaceStress = 0.1;
+          } else if (['paving_stones', 'sett'].indexOf(surf) !== -1) {
+            surfaceStress = 0.5;
+          } else if (['cobblestone', 'gravel', 'unpaved', 'dirt', 'sand',
+                      'ground', 'compacted', 'fine_gravel', 'wood'].indexOf(surf) !== -1) {
+            surfaceStress = 0.9;
+          }
 
-          var signalStress = hasSignalEnd ? 1.0 : 0.0;
+          // 信号ノードがOSMに登録されている場合のみ「あり」とし、未登録は不明とする。
+          var signalStress = hasSignalEnd ? 1.0 : null;
+
           return {
             traffic: traffic,
+            trafficSource: 'highway',
             width: widthStress,
-            bikelane: bikelaneStress,
+            widthSource: widthSource,
+            bikelane: bikelane,
+            bikelaneSource: bikelane === null ? 'unknown' : 'osm',
             surface: surfaceStress,
-            signal: signalStress
+            surfaceSource: surfaceStress === null ? 'unknown' : 'osm',
+            signal: signalStress,
+            signalSource: hasSignalEnd ? 'osm_node' : 'unknown'
           };
         }
 
@@ -53,7 +94,9 @@
         }
 
         function calcEdgeWeight(edge, w, directionFromId) {
-          var slopeFactor = edge.slope;
+          // 未登録・未取得の要素は中立値0.5として計算し、特定の方向へ有利に偏らせない。
+          var unknownStress = 0.5;
+          var slopeFactor = edge.slope === null ? unknownStress : edge.slope;
           if (directionFromId && edge.elevationAvailable && edge.eleDiff !== null) {
             var isUphill = (directionFromId === edge.from && edge.eleDiff > 0) ||
                            (directionFromId === edge.to && edge.eleDiff < 0);
@@ -61,11 +104,11 @@
           }
           var stressSum =
             w.slope * slopeFactor +
-            w.traffic * edge.traffic +
-            w.width * edge.width +
-            w.bikelane * edge.bikelane +
-            w.surface * edge.surface +
-            w.signal * edge.signal;
+            w.traffic * (edge.traffic === null ? unknownStress : edge.traffic) +
+            w.width * (edge.width === null ? unknownStress : edge.width) +
+            w.bikelane * (edge.bikelane === null ? unknownStress : edge.bikelane) +
+            w.surface * (edge.surface === null ? unknownStress : edge.surface) +
+            w.signal * (edge.signal === null ? unknownStress : edge.signal);
           return edge.dist * (1 + stressSum);
         }
 
@@ -170,17 +213,33 @@
           var w = getWeights();
           var cost = calcEdgeWeight(edge, w);
           var ratio = (cost / edge.dist).toFixed(2);
+          function formatStress(value) {
+            return value === null || value === undefined
+              ? '不明（中立値50%で計算）'
+              : Math.round(value * 100) + '%';
+          }
+          var source = edge.factorSources || {};
+          var bikeLaneText = edge.bikelane === null ? '不明' :
+            (edge.bikelane === 0 ? 'あり' : 'なし');
+          var surfaceText = edge.surface === null ? '不明' :
+            '負荷 ' + Math.round(edge.surface * 100) + '%';
+          var signalText = edge.signal === null ? '不明（OSM未登録）' :
+            (edge.signal > 0 ? 'あり（OSM登録）' : 'なし');
           var lines = [
             '【道路名】 ' + edge.name,
             '実距離: ' + Math.round(edge.dist) + ' m ／ 心理コスト: ' + Math.round(cost) + ' (' + ratio + '倍)',
             '① 傾斜: ' + (edge.elevationAvailable
               ? edge.gradePct.toFixed(1) + '% (負荷 ' + Math.round(edge.slope * 100) + '%)'
-              : '標高データ不足（傾斜は未評価）'),
+              : '標高データ不足（中立値50%で計算）'),
             '標高値: ' + (edge.elevationSource === 'sample' ? '取得地点の値' :
               (edge.elevationAvailable ? '周辺地点からの補間値' : '未取得')),
-            '② 交通量負荷: ' + Math.round(edge.traffic * 100) + '% ／ ③ 狭さ負荷: ' + Math.round(edge.width * 100) + '%',
-            '④ 自転車レーン: ' + (edge.bikelane === 0 ? 'あり' : 'なし') + ' ／ ⑤ 路面負荷: ' + Math.round(edge.surface * 100) + '%',
-            '⑥ 信号: ' + (edge.signal > 0 ? 'あり' : 'なし') + ' (highway=' + (edge.tags.highway || '-') + ')'
+            '② 交通量負荷: ' + formatStress(edge.traffic) + '（道路種別から推定）',
+            '③ 狭さ負荷: ' + formatStress(edge.width) + '（' +
+              (source.width === 'width' ? '道路幅' :
+               source.width === 'lanes' ? '車線数' : '道路種別から推定') + '）',
+            '④ 自転車レーン: ' + bikeLaneText + ' ／ ⑤ 路面: ' + surfaceText,
+            '⑥ 信号: ' + signalText,
+            '不明な要素は中立値50%として計算しています。'
           ];
           document.getElementById('roadInfo').textContent = lines.join('\n');
         }

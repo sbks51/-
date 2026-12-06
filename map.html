@@ -3,21 +3,63 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>地図画面を読み込み中</title>
+  <title>地図画面を開く</title>
   <style>
-    html, body { margin: 0; width: 100%; height: 100%; }
-    body { display: grid; place-items: center; font-family: sans-serif; color: #2E3B40; background: #E4EAF2; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      display: grid; place-items: center; padding: 24px;
+      font-family: sans-serif; color: #2E3B40; background: #E4EAF2;
+    }
+    main {
+      width: min(420px, 100%); padding: 24px; border-radius: 18px;
+      background: #E4EAF2; box-shadow: 8px 8px 18px #c2c8d0, -8px -8px 18px #fff;
+      text-align: center;
+    }
+    p { line-height: 1.6; }
+    .actions { display: grid; gap: 12px; margin-top: 20px; }
+    a {
+      display: block; padding: 14px; border-radius: 12px; text-decoration: none;
+      color: #2E3B40; font-weight: 700; background: #E4EAF2;
+      box-shadow: 5px 5px 10px #c2c8d0, -5px -5px 10px #fff;
+    }
+    #diagnostic { margin-top: 16px; font-size: 12px; overflow-wrap: anywhere; color: #556773; }
   </style>
 </head>
 <body>
-  <p>画面を読み込んでいます…</p>
+  <main>
+    <h2>地図画面を開いています</h2>
+    <p id="message">端末に合った画面へ自動で移動します。</p>
+    <div class="actions">
+      <a id="pcLink" href="<?= appUrl ?>?page=map-PC">PC版を開く</a>
+      <a id="mobileLink" href="<?= appUrl ?>?page=map-mobile">スマホ版を開く</a>
+    </div>
+    <div id="diagnostic"></div>
+  </main>
   <script>
     (function () {
-      var target = window.matchMedia('(max-width: 760px)').matches
-        ? 'map-mobile'
-        : 'map-PC';
       var appUrl = '<?= appUrl ?>';
-      window.location.replace(appUrl + '?page=' + target);
+      var isMobile = window.matchMedia('(max-width: 760px)').matches;
+      var target = isMobile ? 'map-mobile' : 'map-PC';
+      var destination = appUrl + '?page=' + target;
+      var message = document.getElementById('message');
+      var diagnostic = document.getElementById('diagnostic');
+
+      document.getElementById('pcLink').href = appUrl + '?page=map-PC';
+      document.getElementById('mobileLink').href = appUrl + '?page=map-mobile';
+
+      if (!appUrl || appUrl.indexOf('https://') !== 0) {
+        message.textContent = 'WebアプリURLを取得できません。Code.jsのデプロイ状態を確認してください。';
+        diagnostic.textContent = '取得したURL: ' + String(appUrl);
+        return;
+      }
+
+      message.textContent = (isMobile ? 'スマホ版' : 'PC版') + 'へ移動します。移動しない場合は下のリンクを押してください。';
+      diagnostic.textContent = '移動先: ' + destination;
+
+      window.setTimeout(function () {
+        window.location.href = destination;
+      }, 700);
     })();
   </script>
 </body>

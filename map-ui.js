@@ -113,11 +113,13 @@ function locateCurrentPosition(done) {
     centerLat = currentLocation.lat;
     centerLng = currentLocation.lng;
     if (zoom < 16) zoom = 16;
-    drawMap();
+
+    // 取得した現在地を出発地に設定する。目的地が設定済みなら経路も自動で再計算される。
+    setEndpoint('start', currentLocation);
+
     button.disabled = false;
     button.textContent = '再取得';
     info.textContent = '取得済み・精度 約' + Math.round(currentLocation.accuracy) + 'm';
-    setStatus('現在地を取得しました。', 'success');
     if (done) done(true);
   }, function(error) {
     button.disabled = false;
@@ -143,18 +145,11 @@ function refreshAllData() {
   var button = document.getElementById('locateMeBtn');
   button.disabled = true;
   button.textContent = '再取得中...';
-  locateCurrentPosition(function() {
-    if (startPoint && goalPoint) {
-      routeGeneration++;
-      routeLoading = false;
-      routeDataCache = {};
-      loadRouteNetwork();
-    } else {
-      button.disabled = false;
-      button.textContent = '再取得';
-      if (currentLocation) {
-        setStatus('現在地を再取得しました。出発地と目的地を設定すると道路データを取得します。', 'success');
-      }
+  locateCurrentPosition(function(success) {
+    if (!success) return;
+    // locateCurrentPosition内のsetEndpoint()が、必要なら経路の再取得まで行う。
+    if (!goalPoint) {
+      setStatus('現在地を出発地に設定しました。目的地を選ぶと道路データを取得します。', 'success');
     }
   });
 }

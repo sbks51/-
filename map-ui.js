@@ -92,6 +92,47 @@ function resetEndpoints() {
   setStatus('出発地を選んでください。地図をクリックすると指定できます。', '');
 }
 
+function locateCurrentPosition() {
+  var button = document.getElementById('locateMeBtn');
+  var info = document.getElementById('currentLocationInfo');
+  if (!navigator.geolocation) {
+    info.textContent = '位置情報に非対応';
+    setStatus('このブラウザでは位置情報を利用できません。', 'error');
+    return;
+  }
+  button.disabled = true;
+  button.textContent = '取得中...';
+  info.textContent = 'GPSを確認中';
+  navigator.geolocation.getCurrentPosition(function(position) {
+    currentLocation = {
+      lat: position.coords.latitude,
+      lng: position.coords.longitude,
+      accuracy: position.coords.accuracy
+    };
+    centerLat = currentLocation.lat;
+    centerLng = currentLocation.lng;
+    if (zoom < 16) zoom = 16;
+    drawMap();
+    button.disabled = false;
+    button.textContent = '現在地へ移動';
+    info.textContent = '取得済み・精度 約' + Math.round(currentLocation.accuracy) + 'm';
+    setStatus('現在地を取得しました。青い点が現在地、青い円が位置精度の目安です。', 'success');
+  }, function(error) {
+    button.disabled = false;
+    button.textContent = '現在地を再取得';
+    var message = '現在地を取得できませんでした。';
+    if (error.code === 1) message += '位置情報の利用が許可されていません。ブラウザのサイト設定を確認してください。';
+    else if (error.code === 2) message += '位置情報を確認できませんでした。端末の位置情報設定を確認してください。';
+    else if (error.code === 3) message += '取得がタイムアウトしました。通信環境のよい場所で再試行してください。';
+    info.textContent = '取得失敗';
+    setStatus(message, 'error');
+  }, {
+    enableHighAccuracy: true,
+    timeout: 20000,
+    maximumAge: 10000
+  });
+}
+
 function searchPlace() {
   var q = document.getElementById('placeInput').value.trim();
   if (!q) return;
@@ -386,6 +427,7 @@ function initMapUI() {
   });
 
   document.getElementById('searchPlaceBtn').addEventListener('click', searchPlace);
+  document.getElementById('locateMeBtn').addEventListener('click', locateCurrentPosition);
   document.getElementById('placeInput').addEventListener('keydown', function(e) {
     if (e.key === 'Enter') searchPlace();
   });

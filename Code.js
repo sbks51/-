@@ -32,11 +32,6 @@ function doGet(e) {
 
   var template = HtmlService.createTemplateFromFile(page);
 
-  // map.html からPC版・スマホ版へ移動するためのWebアプリURL
-  if (page === 'map') {
-    template.appUrl = ScriptApp.getService().getUrl();
-  }
-
   return template
     .evaluate()
     .setTitle(title)

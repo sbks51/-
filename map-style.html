@@ -91,3 +91,104 @@
       .sidebar-content { padding: 8px 10px; gap: 7px; }
     }
 </style>
+
+
+    /* スマホ：地図を全面表示し、操作パネルをボトムシートとして重ねる */
+    @media (max-width: 760px) {
+      html, body {
+        width: 100%;
+        height: 100%;
+        height: 100dvh;
+        overflow: hidden;
+        touch-action: auto;
+      }
+      body { display: block; }
+      .map-wrapper {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        height: 100dvh;
+        flex: none;
+      }
+      .sidebar {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: 100%;
+        height: min(82dvh, 760px);
+        min-height: 220px;
+        border: 0;
+        border-top: 1px solid #cbd5e1;
+        border-radius: 16px 16px 0 0;
+        overflow: hidden;
+        box-shadow: 0 -4px 22px rgba(15, 23, 42, 0.18);
+        transform: translateY(calc(100% - 220px));
+        transition: transform 240ms ease;
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+        background: #fff;
+      }
+      .sidebar.sheet-expanded { transform: translateY(0); }
+      .sheet-handle {
+        width: 100%;
+        height: 34px;
+        flex: 0 0 34px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        border: 0;
+        padding: 3px 12px 2px;
+        background: #fff;
+        color: #64748b;
+        touch-action: pan-y;
+        cursor: grab;
+      }
+      .sheet-handle-bar {
+        display: block;
+        width: 38px;
+        height: 4px;
+        border-radius: 999px;
+        background: #94a3b8;
+      }
+      .sheet-handle-label {
+        font-size: 10px;
+        line-height: 1;
+        font-weight: 500;
+      }
+      .sidebar-header { padding: 7px 14px 9px; }
+      .sidebar-header h1 { font-size: 0.88rem; line-height: 1.35; }
+      .sidebar-header p { font-size: 0.68rem; }
+      .sidebar-content {
+        min-height: 0;
+        padding: 10px 12px calc(18px + env(safe-area-inset-bottom, 0px));
+        gap: 9px;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+        touch-action: pan-y;
+      }
+      .section-box { padding: 12px; border-radius: 10px; }
+      .section-title { font-size: 0.9rem; margin-bottom: 9px; }
+      .search-row { gap: 8px; }
+      .search-row input { min-width: 0; min-height: 42px; padding: 8px 10px; font-size: 16px; }
+      .search-row button { min-height: 42px; padding: 8px 12px; font-size: 0.82rem; white-space: nowrap; }
+      .endpoint-card { gap: 10px; padding: 11px; }
+      .endpoint-row strong { font-size: 0.84rem; }
+      .endpoint-value { font-size: 0.78rem; }
+      button.btn-mode { min-height: 42px; padding: 9px 6px; font-size: 0.84rem; }
+      button.btn-reset { min-height: 40px; padding: 9px; font-size: 0.82rem; }
+      .status-text { font-size: 0.8rem; padding: 8px 10px; }
+      .help-text { font-size: 0.75rem; }
+      .slider-item { margin-bottom: 13px; }
+      .slider-header { font-size: 0.86rem; margin-bottom: 5px; }
+      input[type="range"] { min-height: 28px; }
+      .btn-group { flex-wrap: wrap; gap: 7px; }
+      button.btn-sub { min-height: 40px; padding: 8px 6px; font-size: 0.78rem; }
+      .metric-card { padding: 9px 6px; }
+      .metric-card .m-label { font-size: 0.75rem; }
+      .metric-card .m-val { font-size: 1rem; }
+      .road-detail { font-size: 0.82rem; }
+    }

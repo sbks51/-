@@ -962,6 +962,8 @@ function buildBellmanFordSteps() {
             const theme = getComputedStyle(document.body);
             const isLight = document.body.classList.contains('light-mode');
             const themeColor = (name, fallback) => theme.getPropertyValue(name).trim() || fallback;
+            const isTouchLayout = window.matchMedia('(pointer: coarse)').matches || window.innerWidth <= 1100;
+            const canvasScale = isTouchLayout ? 1.3 : 1;
 
             ctx.clearRect(0, 0, w, h);
             ctx.save();
@@ -1033,7 +1035,7 @@ function buildBellmanFordSteps() {
 
                 ctx.save();
                 ctx.beginPath();
-                ctx.arc(midX, midY, 14, 0, Math.PI * 2);
+                ctx.arc(midX, midY, 14 * canvasScale, 0, Math.PI * 2);
                 ctx.fillStyle = isShortest ? '#E8C547' : (isActive ? '#5C80BC' : (isLight ? '#FFFFFF' : '#CDD1C4'));
                 ctx.fill();
                 ctx.lineWidth = isShortest || isActive ? 2 : 1.5;
@@ -1041,7 +1043,7 @@ function buildBellmanFordSteps() {
                 ctx.stroke();
 
                 ctx.fillStyle = isShortest ? '#30323D' : '#30323D';
-                ctx.font = 'bold 12px Inter, sans-serif';
+                ctx.font = `bold ${12 * canvasScale}px Inter, sans-serif`;
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
                 ctx.fillText(edge.weight, midX, midY);
@@ -1049,7 +1051,7 @@ function buildBellmanFordSteps() {
             });
 
             // 2. 頂点（ノード）の描画
-            const NODE_RADIUS = 22;
+            const NODE_RADIUS = 22 * canvasScale;
             state.nodes.forEach(node => {
                 const isStart = node.id === state.startNode;
                 const isGoal = node.id === state.goalNode;
@@ -1107,7 +1109,7 @@ function buildBellmanFordSteps() {
 
                 // 頂点名（ID）
                 ctx.fillStyle = textColor;
-                ctx.font = 'bold 15px Inter, sans-serif';
+                ctx.font = `bold ${15 * canvasScale}px Inter, sans-serif`;
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
                 ctx.fillText(node.id, node.x, node.y);
@@ -1118,7 +1120,7 @@ function buildBellmanFordSteps() {
                     const label = distVal === Infinity ? '∞' : distVal;
                     const badgeY = node.y - NODE_RADIUS - 11;
 
-                    ctx.font = 'bold 11px Inter, sans-serif';
+                    ctx.font = `bold ${11 * canvasScale}px Inter, sans-serif`;
                     const textW = ctx.measureText(label).width;
                     const boxW = Math.max(22, textW + 10);
 

@@ -23,6 +23,7 @@ var goalPoint = null;
 var currentLocation = null;
 var currentHeading = null;
 var mapBearingHeading = null;
+var manualMapRotation = false;
 var headingTracking = false;
 var clickMode = 'start';
 var optPathNodes = [];

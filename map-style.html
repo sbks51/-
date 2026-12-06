@@ -83,6 +83,23 @@
     button.btn-reset { width: 100%; margin-top: 6px; padding: 7px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; color: #334155; font-size: 0.76rem; cursor: pointer; }
     button.btn-reset:hover { background: #f1f5f9; }
     .help-text { margin: 7px 0 0; color: #64748b; font-size: 0.69rem; line-height: 1.45; }
+    .tile-switch-panel .tile-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      width: 100%;
+      height: auto;
+      padding: 0;
+      background: transparent;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+    }
+    .tile-switch-panel .tile-switch button {
+      min-height: 36px;
+      padding: 7px 8px;
+      font-size: 0.76rem;
+    }
 
     /* =========================================================
        MOBILE ONLY — complete glassmorphism interface
@@ -1025,6 +1042,24 @@
       .badge { color: #556773; }
       input[type="range"] { accent-color: #556773; }
 
+      .tile-switch-panel .tile-switch {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        width: 100%;
+        height: auto;
+        padding: 0;
+        background: transparent;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+      }
+      .tile-switch-panel .tile-switch button {
+        min-height: 40px;
+        padding: 8px 6px;
+        font-size: 0.72rem;
+      }
     }
     /* Small phones */
     @media (max-width: 390px) and (max-width: 760px) {

@@ -358,7 +358,48 @@ function loadRouteNetwork() {
   fetchRouteAttempt(350, 0, generation);
 }
 
+function initBottomSheet() {
+  var sheet = document.getElementById('controlSheet');
+  var handle = document.getElementById('bottomSheetHandle');
+  var label = handle ? handle.querySelector('.sheet-handle-label') : null;
+  if (!sheet || !handle) return;
+
+  function setExpanded(expanded) {
+    sheet.classList.toggle('sheet-expanded', expanded);
+    handle.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+    handle.setAttribute('aria-label', expanded ? '操作パネルを閉じる' : '操作パネルを展開');
+    if (label) {
+      label.textContent = expanded ? '下にスワイプして地図を広く表示' : '上にスワイプして操作項目を表示';
+    }
+  }
+
+  handle.addEventListener('click', function() {
+    setExpanded(!sheet.classList.contains('sheet-expanded'));
+  });
+
+  var touchStartY = null;
+  var suppressClick = false;
+  handle.addEventListener('touchstart', function(e) {
+    if (e.touches.length === 1) touchStartY = e.touches[0].clientY;
+  }, { passive: true });
+  handle.addEventListener('touchend', function(e) {
+    if (touchStartY === null || !e.changedTouches.length) return;
+    var deltaY = e.changedTouches[0].clientY - touchStartY;
+    touchStartY = null;
+    if (Math.abs(deltaY) < 35) return;
+    setExpanded(deltaY < 0);
+    suppressClick = true;
+  }, { passive: true });
+  handle.addEventListener('click', function(e) {
+    if (!suppressClick) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    suppressClick = false;
+  }, true);
+}
+
 function initMapUI() {
+  initBottomSheet();
   canvas.addEventListener('mousedown', function(e) {
     isDragging = true;
     dragMoved = false;

@@ -26,25 +26,65 @@
           return { lat: lat, lng: lng };
         }
 
+        // 現在の端末方位に合わせて、地図を北から反時計回りに回転させる。
+        function getMapBearingRadians() {
+          return (typeof currentHeading === 'number' && isFinite(currentHeading))
+            ? currentHeading * Math.PI / 180
+            : 0;
+        }
+
         function latLngToScreen(lat, lng) {
           var cWorld = latLngToWorld(centerLat, centerLng, zoom);
           var pWorld = latLngToWorld(lat, lng, zoom);
+          var dx = pWorld.x - cWorld.x;
+          var dy = pWorld.y - cWorld.y;
+          var angle = getMapBearingRadians();
+          var cos = Math.cos(angle);
+          var sin = Math.sin(angle);
           return {
-            x: canvas.width / 2 + (pWorld.x - cWorld.x),
-            y: canvas.height / 2 + (pWorld.y - cWorld.y)
+            x: canvas.width / 2 + dx * cos + dy * sin,
+            y: canvas.height / 2 - dx * sin + dy * cos
           };
         }
 
         function screenToLatLng(sx, sy) {
           var cWorld = latLngToWorld(centerLat, centerLng, zoom);
-          var wx = cWorld.x + (sx - canvas.width / 2);
-          var wy = cWorld.y + (sy - canvas.height / 2);
-          return worldToLatLng(wx, wy, zoom);
+          var dx = sx - canvas.width / 2;
+          var dy = sy - canvas.height / 2;
+          var angle = getMapBearingRadians();
+          var cos = Math.cos(angle);
+          var sin = Math.sin(angle);
+          var worldDx = dx * cos - dy * sin;
+          var worldDy = dx * sin + dy * cos;
+          return worldToLatLng(cWorld.x + worldDx, cWorld.y + worldDy, zoom);
+        }
+
+        function panMapByScreenDelta(dx, dy) {
+          var cWorld = latLngToWorld(centerLat, centerLng, zoom);
+          var angle = getMapBearingRadians();
+          var cos = Math.cos(angle);
+          var sin = Math.sin(angle);
+          var worldDx = dx * cos - dy * sin;
+          var worldDy = dx * sin + dy * cos;
+          var nextCenter = worldToLatLng(cWorld.x - worldDx, cWorld.y - worldDy, zoom);
+          centerLat = Math.max(-85, Math.min(85, nextCenter.lat));
+          centerLng = nextCenter.lng;
         }
 
         function getMapBounds() {
-          var nw = screenToLatLng(0, 0);
-          var se = screenToLatLng(canvas.width, canvas.height);
-          return { south: se.lat, west: nw.lng, north: nw.lat, east: se.lng };
+          var corners = [
+            screenToLatLng(0, 0),
+            screenToLatLng(canvas.width, 0),
+            screenToLatLng(0, canvas.height),
+            screenToLatLng(canvas.width, canvas.height)
+          ];
+          var south = 90, north = -90, west = 180, east = -180;
+          for (var i = 0; i < corners.length; i++) {
+            south = Math.min(south, corners[i].lat);
+            north = Math.max(north, corners[i].lat);
+            west = Math.min(west, corners[i].lng);
+            east = Math.max(east, corners[i].lng);
+          }
+          return { south: south, west: west, north: north, east: east };
         }
 

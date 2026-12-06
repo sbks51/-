@@ -48,6 +48,8 @@ function clearRouteData() {
   graphEdges = [];
   startNodeId = null;
   goalNodeId = null;
+  startSnapDistance = 0;
+  goalSnapDistance = 0;
   optPathNodes = [];
   shortPathNodes = [];
   document.getElementById('resDist').textContent = '- m';
@@ -470,8 +472,8 @@ function fetchRouteAttempt(radius, attemptIndex, generation) {
 
     var startNode = graphNodes[startNodeId];
     var goalNode = graphNodes[goalNodeId];
-    var startSnapDistance = haversine(startPoint.lat, startPoint.lng, startNode.lat, startNode.lng);
-    var goalSnapDistance = haversine(goalPoint.lat, goalPoint.lng, goalNode.lat, goalNode.lng);
+    startSnapDistance = haversine(startPoint.lat, startPoint.lng, startNode.lat, startNode.lng);
+    goalSnapDistance = haversine(goalPoint.lat, goalPoint.lng, goalNode.lat, goalNode.lng);
     if (startSnapDistance > radius + 150 || goalSnapDistance > radius + 150) {
       tryNext('地点付近の道路までの距離が遠いため、取得範囲を広げます。');
       return;

@@ -583,8 +583,6 @@ function initMapUI() {
 
   document.getElementById('searchPlaceBtn').addEventListener('click', searchPlace);
   document.getElementById('locateMeBtn').addEventListener('click', refreshAllData);
-  var headingButton = document.getElementById('startHeadingBtn');
-  if (headingButton) headingButton.addEventListener('click', enableHeadingTracking);
   document.getElementById('placeInput').addEventListener('keydown', function(e) {
     if (e.key === 'Enter') searchPlace();
   });

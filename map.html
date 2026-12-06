@@ -11,16 +11,13 @@
 </head>
 <body>
   <p>画面を読み込んでいます…</p>
-  <form id="pageForm" method="get" target="_top" action="<?= appUrl ?>">
-    <input type="hidden" id="pageInput" name="page" value="map-PC">
-  </form>
   <script>
     (function () {
       var target = window.matchMedia('(max-width: 760px)').matches
         ? 'map-mobile'
         : 'map-PC';
-      document.getElementById('pageInput').value = target;
-      document.getElementById('pageForm').submit();
+      var appUrl = '<?= appUrl ?>';
+      window.location.replace(appUrl + '?page=' + target);
     })();
   </script>
 </body>

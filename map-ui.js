@@ -218,14 +218,18 @@ function enableHeadingTracking() {
           String(Math.round(currentHeading)).padStart(3, '0') + '°';
       }
 
-      // 最後に地図が追従した方角から15度を超えた場合だけ回転を更新する。
+      // 矢印と地図の相対角度を±15度に保つ。
+      // 15度以内は矢印だけが動き、超えた分だけ地図が連続的に追従する。
       if (mapBearingHeading === null || typeof mapBearingHeading !== 'number') {
         mapBearingHeading = currentHeading;
       } else {
         var headingDelta = ((currentHeading - mapBearingHeading + 540) % 360) - 180;
-        if (Math.abs(headingDelta) >= 15) {
-          mapBearingHeading = currentHeading;
+        if (headingDelta > 15) {
+          mapBearingHeading = currentHeading - 15;
+        } else if (headingDelta < -15) {
+          mapBearingHeading = currentHeading + 15;
         }
+        mapBearingHeading = (mapBearingHeading + 360) % 360;
       }
 
       drawMap();

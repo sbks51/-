@@ -142,6 +142,25 @@
             var cp = latLngToScreen(currentLocation.lat, currentLocation.lng);
             var metersPerPixel = 156543.03392 * Math.cos(currentLocation.lat * Math.PI / 180) / Math.pow(2, zoom);
             var accuracyRadius = Math.max(8, Math.min(180, currentLocation.accuracy / Math.max(metersPerPixel, 0.01)));
+            // 方位矢印（北を0度として時計回り）
+            if (typeof currentHeading === 'number' && isFinite(currentHeading)) {
+              ctx.save();
+              ctx.translate(cp.x, cp.y);
+              ctx.rotate(currentHeading * Math.PI / 180);
+              ctx.beginPath();
+              ctx.moveTo(0, -34);
+              ctx.lineTo(-9, -10);
+              ctx.lineTo(0, -15);
+              ctx.lineTo(9, -10);
+              ctx.closePath();
+              ctx.fillStyle = 'rgba(37, 99, 235, 0.92)';
+              ctx.fill();
+              ctx.strokeStyle = '#ffffff';
+              ctx.lineWidth = 2;
+              ctx.stroke();
+              ctx.restore();
+            }
+
             ctx.beginPath();
             ctx.arc(cp.x, cp.y, accuracyRadius, 0, Math.PI * 2);
             ctx.fillStyle = 'rgba(37, 99, 235, 0.16)';

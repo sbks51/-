@@ -68,7 +68,7 @@ function syncVectorMapView() {
     ? mapBearingHeading : 0;
   mapLibreMap.jumpTo({
     center: [centerLng, centerLat],
-    zoom: zoom,
+    zoom: Math.max(0, zoom - 1),
     bearing: bearing,
     pitch: 0
   });
@@ -92,7 +92,7 @@ function initializeVectorMap() {
     container: 'mapLibreBase',
     style: OPENFREEMAP_STYLE,
     center: [centerLng, centerLat],
-    zoom: zoom,
+    zoom: Math.max(0, zoom - 1),
     bearing: 0,
     pitch: 0,
     interactive: false,

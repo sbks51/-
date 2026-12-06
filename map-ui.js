@@ -640,13 +640,13 @@ function initMapUI() {
   document.getElementById('resetRouteBtn').addEventListener('click', resetEndpoints);
 
   document.getElementById('tileOsmBtn').addEventListener('click', function() {
-    tileType = 'osm';
+    setBaseMapStyle('osm');
     document.getElementById('tileOsmBtn').classList.add('active');
     document.getElementById('tileGsiBtn').classList.remove('active');
     drawMap();
   });
   document.getElementById('tileGsiBtn').addEventListener('click', function() {
-    tileType = 'gsi';
+    setBaseMapStyle('gsi');
     document.getElementById('tileGsiBtn').classList.add('active');
     document.getElementById('tileOsmBtn').classList.remove('active');
     drawMap();

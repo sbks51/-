@@ -40,7 +40,8 @@
     (function () {
       var isMobile = window.matchMedia('(max-width: 760px)').matches;
       var target = isMobile ? 'map-mobile' : 'map-PC';
-      var baseUrl = window.location.href.split('?')[0].split('#')[0];
+      // GASのWebアプリ本体URLをサーバー側テンプレートから直接取得する。
+      var baseUrl = '<?= ScriptApp.getService().getUrl() ?>';
       var destination = baseUrl + '?page=' + target;
 
       document.getElementById('pcLink').href = baseUrl + '?page=map-PC';

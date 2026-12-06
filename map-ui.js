@@ -133,6 +133,60 @@ function locateCurrentPosition() {
   });
 }
 
+
+function enableHeadingTracking() {
+  var button = document.getElementById('startHeadingBtn');
+  var info = document.getElementById('currentHeadingInfo');
+  if (headingTracking) {
+    info.textContent = '方位を取得中';
+    return;
+  }
+  if (!('DeviceOrientationEvent' in window)) {
+    info.textContent = '方位センサー非対応';
+    return;
+  }
+
+  function beginTracking() {
+    headingTracking = true;
+    button.disabled = true;
+    button.textContent = '方位取得中';
+    info.textContent = '端末の向きを確認中...';
+
+    function handleOrientation(event) {
+      var heading = null;
+      if (typeof event.webkitCompassHeading === 'number') {
+        heading = event.webkitCompassHeading;
+      } else if (event.absolute && typeof event.alpha === 'number') {
+        var screenAngle = (screen.orientation && typeof screen.orientation.angle === 'number')
+          ? screen.orientation.angle
+          : (typeof window.orientation === 'number' ? window.orientation : 0);
+        heading = (360 - event.alpha + screenAngle + 360) % 360;
+      }
+      if (heading === null || !isFinite(heading)) return;
+      currentHeading = (heading + 360) % 360;
+      info.textContent = '方位取得済み・北から ' + Math.round(currentHeading) + '°';
+      drawMap();
+    }
+
+    window.addEventListener('deviceorientation', handleOrientation, true);
+    window.addEventListener('deviceorientationabsolute', handleOrientation, true);
+  }
+
+  if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+    DeviceOrientationEvent.requestPermission().then(function(permission) {
+      if (permission === 'granted') {
+        beginTracking();
+      } else {
+        info.textContent = '方位センサーの利用が許可されていません';
+      }
+    }).catch(function() {
+      info.textContent = '方位センサーを開始できませんでした';
+    });
+  } else {
+    beginTracking();
+  }
+}
+
 function searchPlace() {
   var q = document.getElementById('placeInput').value.trim();
   if (!q) return;
@@ -428,6 +482,7 @@ function initMapUI() {
 
   document.getElementById('searchPlaceBtn').addEventListener('click', searchPlace);
   document.getElementById('locateMeBtn').addEventListener('click', locateCurrentPosition);
+  document.getElementById('startHeadingBtn').addEventListener('click', enableHeadingTracking);
   document.getElementById('placeInput').addEventListener('keydown', function(e) {
     if (e.key === 'Enter') searchPlace();
   });

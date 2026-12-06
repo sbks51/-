@@ -30,6 +30,17 @@
             zoom: 1              // グラフ表示倍率
         };
 
+        // 画面に変化があったときだけCanvasを再描画する。
+        let graphRenderPending = false;
+        function requestGraphRender() {
+            if (graphRenderPending) return;
+            graphRenderPending = true;
+            requestAnimationFrame(() => {
+                graphRenderPending = false;
+                drawGraph();
+            });
+        }
+
         // --- DOM要素の取得 ---
         const canvas = document.getElementById('graphCanvas');
         const ctx = canvas.getContext('2d');
@@ -163,7 +174,7 @@
             resizeCanvas();
             loadPreset('cities');
             setupEventListeners();
-            requestAnimationFrame(renderLoop);
+            requestGraphRender();
         }
 
         // キャンバスのリサイズ処理（高DPIディスプレイ対応）
@@ -188,6 +199,7 @@
                     generateSteps();
                 }
             }
+            requestGraphRender();
         }
 
         // プリセットの読み込み
@@ -849,6 +861,7 @@ function buildBellmanFordSteps() {
 
         
         function updateUIForStep() {
+            requestGraphRender();
             const total = state.steps.length;
             const idx = state.currentStepIndex;
             stepCounter.textContent = `${total > 0 ? idx + 1 : 0} / ${total}`;
@@ -973,13 +986,8 @@ function buildBellmanFordSteps() {
         }
 
         // ==========================================
-        // Canvas 描画ループ
+        // Canvas 描画
         // ==========================================
-        function renderLoop() {
-            drawGraph();
-            requestAnimationFrame(renderLoop);
-        }
-
         function drawGraph() {
             const rect = canvasWrapper.getBoundingClientRect();
             const w = rect.width;
@@ -1278,6 +1286,7 @@ function buildBellmanFordSteps() {
                     generateSteps();
                 }
             }
+            requestGraphRender();
         }
 
         function handlePointerMove(e) {
@@ -1291,6 +1300,7 @@ function buildBellmanFordSteps() {
                 if (state.algorithm === 'astar') {
                     generateSteps();
                 }
+                requestGraphRender();
                 return;
             }
 
@@ -1304,6 +1314,7 @@ function buildBellmanFordSteps() {
             } else if (state.mode === 'addEdge' || state.mode === 'delete') {
                 canvas.style.cursor = (state.hoveredNode || state.hoveredEdge) ? 'pointer' : 'default';
             }
+            requestGraphRender();
         }
 
         function handlePointerUp() {
@@ -1311,6 +1322,7 @@ function buildBellmanFordSteps() {
                 state.draggingNode = null;
                 canvas.style.cursor = 'grab';
             }
+            requestGraphRender();
         }
 
         // 重み編集モーダル
@@ -1348,6 +1360,7 @@ function buildBellmanFordSteps() {
                 themeToggle.setAttribute('aria-label', themeToggle.title);
                 themeToggle.setAttribute('aria-pressed', String(light));
                 if (window.lucide) lucide.createIcons();
+                requestGraphRender();
             };
             applyTheme(localStorage.getItem('simulator-theme') || 'dark');
             themeToggle.addEventListener('click', () => {
@@ -1361,6 +1374,7 @@ function buildBellmanFordSteps() {
             const updateZoom = (nextZoom) => {
                 state.zoom = Math.max(0.5, Math.min(2.5, Math.round(nextZoom * 10) / 10));
                 zoomLevel.textContent = Math.round(state.zoom * 100) + '%';
+                requestGraphRender();
             };
             document.getElementById('btnZoomIn').addEventListener('click', () => updateZoom(state.zoom + 0.1));
             document.getElementById('btnZoomOut').addEventListener('click', () => updateZoom(state.zoom - 0.1));
@@ -1437,6 +1451,7 @@ function buildBellmanFordSteps() {
                     state.mode = btn.dataset.mode;
                     state.edgeSourceNode = null;
                     document.getElementById('modeHintText').textContent = hints[state.mode];
+                    requestGraphRender();
                 });
             });
 
@@ -1452,6 +1467,7 @@ function buildBellmanFordSteps() {
                 stepTitle.textContent = 'グラフが空です';
                 stepDescription.textContent = '「頂点追加」モードで頂点を作成するか、右上のプリセットを選択してください。';
                 stepCounter.textContent = '0 / 0';
+                requestGraphRender();
             });
 
             // アルゴリズム・プリセット・始点・終点変更

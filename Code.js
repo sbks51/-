@@ -172,7 +172,152 @@ function serverFetchMapData(route) {
       return p.lat.toFixed(6) + ' ' + p.lng.toFixed(6);
     }).join(' ');
 
-    var highwayFilter = '^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service|cycleway|path)$';
+    var highwayFilter = '^(primary|secondary|tertiary|unclassified|residential|living_street|service|cycleway|path)
+    var overpassQuery =
+      '[out:json][timeout:20];' +
+      '(' +
+        'way["highway"~"' + highwayFilter + '"](poly:"' + poly + '");' +
+        'node["highway"="traffic_signals"](poly:"' + poly + '");' +
+      ');' +
+      '(._;>;);' +
+      'out body;';
+
+    var overpassUrl = 'https://ovp.dresel.systems/api-as/interpreter';
+    console.log('Overpass帯状取得開始 radius=' + radius + 'm');
+
+    var overpassResponse = UrlFetchApp.fetch(overpassUrl, {
+      method: 'post',
+      payload: { data: overpassQuery },
+      headers: { 'User-Agent': 'CyclingRouteSimulator/1.0' },
+      muteHttpExceptions: true
+    });
+
+    var status = overpassResponse.getResponseCode();
+    if (status !== 200) {
+      throw new Error('Overpass APIの応答エラー: HTTP ' + status);
+    }
+
+    var osmData = JSON.parse(overpassResponse.getContentText());
+    if (!osmData || !osmData.elements) {
+      throw new Error('OSMデータの形式が正しくありません。');
+    }
+
+    var nodeMap = {};
+    var signalMap = {};
+    var ways = [];
+    var usedNodeIds = {};
+
+    for (var i = 0; i < osmData.elements.length; i++) {
+      var element = osmData.elements[i];
+      if (element.type === 'node') {
+        nodeMap[element.id] = {
+          id: element.id,
+          lat: element.lat,
+          lng: element.lon
+        };
+        if (element.tags && element.tags.highway === 'traffic_signals') {
+          signalMap[element.id] = true;
+        }
+      } else if (element.type === 'way' && element.nodes && element.nodes.length >= 2) {
+        ways.push({ id: element.id, nodes: element.nodes, tags: element.tags || {} });
+        for (var j = 0; j < element.nodes.length; j++) {
+          usedNodeIds[element.nodes[j]] = true;
+        }
+      }
+    }
+
+    var nodes = [];
+    for (var nodeId in usedNodeIds) {
+      if (Object.prototype.hasOwnProperty.call(usedNodeIds, nodeId) && nodeMap[nodeId]) {
+        var node = nodeMap[nodeId];
+        nodes.push({
+          id: node.id,
+          lat: node.lat,
+          lng: node.lng,
+          ele: 0,
+          hasSignal: !!signalMap[node.id]
+        });
+      }
+    }
+
+    if (!nodes.length || !ways.length) {
+      return { ok: false, error: 'この範囲に道路データがありません。' };
+    }
+
+    var maxSamples = 35;
+    var samples = [];
+    if (nodes.length <= maxSamples) {
+      samples = nodes.slice();
+    } else {
+      for (var si = 0; si < maxSamples; si++) {
+        samples.push(nodes[Math.floor(si * (nodes.length - 1) / (maxSamples - 1))]);
+      }
+    }
+
+    var requests = samples.map(function(sample) {
+      return {
+        url: 'https://cyberjapandata2.gsi.go.jp/general/dem/scripts/getelevation.php' +
+          '?lon=' + encodeURIComponent(sample.lng) +
+          '&lat=' + encodeURIComponent(sample.lat) +
+          '&outtype=JSON',
+        method: 'get',
+        muteHttpExceptions: true
+      };
+    });
+
+    var validSamples = [];
+    if (requests.length) {
+      try {
+        var responses = UrlFetchApp.fetchAll(requests);
+        for (var ri = 0; ri < responses.length; ri++) {
+          try {
+            if (responses[ri].getResponseCode() !== 200) continue;
+            var elevationData = JSON.parse(responses[ri].getContentText());
+            var elevation = Number(elevationData.elevation);
+            if (isFinite(elevation) && elevation > -1000 && elevation < 10000) {
+              validSamples.push({
+                lat: samples[ri].lat,
+                lng: samples[ri].lng,
+                ele: elevation
+              });
+            }
+          } catch (ignoreIndividualElevation) {}
+        }
+      } catch (ignoreElevationBatch) {
+        console.warn('標高データの一括取得に失敗: ' + ignoreElevationBatch);
+      }
+    }
+
+    if (validSamples.length) {
+      for (var ni = 0; ni < nodes.length; ni++) {
+        var target = nodes[ni];
+        var nearest = validSamples[0];
+        var minDistance = Infinity;
+        for (var vi = 0; vi < validSamples.length; vi++) {
+          var candidate = validSamples[vi];
+          var latDiff = target.lat - candidate.lat;
+          var lngDiff = (target.lng - candidate.lng) * Math.cos(target.lat * Math.PI / 180);
+          var d2 = latDiff * latDiff + lngDiff * lngDiff;
+          if (d2 < minDistance) {
+            minDistance = d2;
+            nearest = candidate;
+          }
+        }
+        target.ele = nearest.ele;
+      }
+    }
+
+    console.log('serverFetchMapData完了 nodes=' + nodes.length +
+      ' ways=' + ways.length + ' radius=' + radius +
+      ' elapsed=' + (Date.now() - startedAt) + 'ms');
+    return { ok: true, nodes: nodes, ways: ways, radiusMeters: radius };
+  } catch (error) {
+    console.error('serverFetchMapData error: ' + error +
+      '\n経過時間: ' + (Date.now() - startedAt) + ' ms');
+    return { ok: false, error: error.message || String(error) };
+  }
+}
+;
     var overpassQuery =
       '[out:json][timeout:20];' +
       '(' +

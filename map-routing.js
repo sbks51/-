@@ -203,10 +203,18 @@
             var shortDist = 0;
             for (var b = 0; b < shortRes.pathEdges.length; b++) shortDist += shortRes.pathEdges[b].dist;
 
-            document.getElementById('resDist').textContent = Math.round(optDist) + ' m';
+            var connectorDistance = startSnapDistance + goalSnapDistance;
+            var totalOptDist = optDist + connectorDistance;
+            var totalShortDist = shortDist + connectorDistance;
+
+            document.getElementById('resDist').textContent = Math.round(totalOptDist) + ' m';
             document.getElementById('resCost').textContent = String(Math.round(optRes.totalCost));
             document.getElementById('routeCompareText').textContent =
-              '物理的最短ルート (' + Math.round(shortDist) + ' m) と比較して +' + Math.round(optDist - shortDist) + ' m の迂回';
+              '物理的最短ルート (' + Math.round(totalShortDist) + ' m) と比較して +' +
+              Math.round(totalOptDist - totalShortDist) + ' m の迂回。' +
+              '直線接続距離 ' + Math.round(connectorDistance) + ' m' +
+              '（出発地 ' + Math.round(startSnapDistance) + ' m・目的地 ' +
+              Math.round(goalSnapDistance) + ' m）。心理コストは道路区間のみ。';
           } else {
             document.getElementById('resDist').textContent = '経路なし';
             document.getElementById('resCost').textContent = '-';

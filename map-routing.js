@@ -37,21 +37,24 @@
           }
 
           // 自転車レーン情報がない場合は「なし」と断定せず、不明として扱う。
-          var cyclewayValues = [
-            tags.cycleway,
+          var globalCycleway = String(tags.cycleway || '').toLowerCase();
+          var sideCycleways = [
             tags['cycleway:left'],
             tags['cycleway:right'],
             tags['cycleway:both']
           ].map(function(value) { return String(value || '').toLowerCase(); })
             .filter(function(value) { return value !== ''; });
-          var hasMappedCycleway = cyclewayValues.some(function(value) {
-            return value !== 'no' && value !== 'none';
-          });
-          var allCyclewaysExplicitlyAbsent = cyclewayValues.length > 0 &&
-            cyclewayValues.every(function(value) { return value === 'no' || value === 'none'; });
+          var hasMappedCycleway = (globalCycleway !== '' &&
+              globalCycleway !== 'no' && globalCycleway !== 'none') ||
+            sideCycleways.some(function(value) { return value !== 'no' && value !== 'none'; });
+          var noCyclewayExplicitly =
+            globalCycleway === 'no' || globalCycleway === 'none' ||
+            sideCycleways.indexOf('both-no') !== -1 ||
+            (sideCycleways.length >= 2 &&
+             sideCycleways.every(function(value) { return value === 'no' || value === 'none'; }));
           var bikelane = hw === 'cycleway' || hasMappedCycleway
             ? 0.0
-            : (allCyclewaysExplicitlyAbsent ? 1.0 : null);
+            : (noCyclewayExplicitly ? 1.0 : null);
 
           // 路面情報が未登録、または評価対象外の値なら不明とする。
           var surfaceStress = null;

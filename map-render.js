@@ -1,19 +1,4 @@
 // 経路・道路オーバーレイの描画（ベース地図はMapLibre）
-        function getTileImage(type, z, tx, ty) {
-          var key = type + '/' + z + '/' + tx + '/' + ty;
-          if (tileCache[key]) return tileCache[key];
-          var img = new Image();
-          img.onload = function() { drawMap(); };
-          img.onerror = function() { img.failed = true; drawMap(); };
-          if (type === 'gsi') {
-            img.src = 'https://cyberjapandata.gsi.go.jp/xyz/pale/' + z + '/' + tx + '/' + ty + '.png';
-          } else {
-            img.src = 'https://tile.openstreetmap.org/' + z + '/' + tx + '/' + ty + '.png';
-          }
-          tileCache[key] = img;
-          return img;
-        }
-
         function drawPin(x, y, color, label) {
           ctx.beginPath();
           ctx.arc(x, y, 12, 0, Math.PI * 2);

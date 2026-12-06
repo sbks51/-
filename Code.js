@@ -5,13 +5,16 @@
  *
  * 使用ファイル:
  *   index.html
- *   map.html
- *   style.html
+ *   map.html（端末判定・振り分け）
+ *   map-PC.html
+ *   map-mobile.html
+ *   map-style.html
  */
 
 /**
  * Webアプリの入口
- * ?page=map なら map.html、それ以外は index.html を表示
+ * ?page=map なら端末幅に応じて map-PC.html / map-mobile.html へ振り分ける。
+ * 個別URLでは ?page=map-PC または ?page=map-mobile を指定できる。
  */
 function doGet(e) {
   var requestedPage = e && e.parameter ? e.parameter.page : '';

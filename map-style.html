@@ -911,6 +911,120 @@
         color: #556773;
       }
 
+      /* Neumorphism comparison theme — mobile only */
+      .map-wrapper::after {
+        background: linear-gradient(145deg, rgba(155,171,191,0.10), rgba(228,234,242,0.06));
+      }
+      .zoom-controls,
+      .location-controls,
+      .tile-switch,
+      .map-overlay-legend {
+        background: #E4EAF2;
+        border: 1px solid rgba(155,171,191,0.26);
+        border-radius: 16px;
+        box-shadow: 6px 6px 14px rgba(85,103,115,0.22), -6px -6px 14px rgba(255,255,255,0.92);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+      }
+      .zoom-controls button,
+      .tile-switch button,
+      .location-controls button,
+      #currentLocationInfo,
+      #currentHeadingInfo {
+        background: #E4EAF2;
+        border: 1px solid rgba(155,171,191,0.24);
+        border-radius: 12px;
+        box-shadow: 3px 3px 7px rgba(85,103,115,0.20), -3px -3px 7px rgba(255,255,255,0.92);
+      }
+      .zoom-controls button:active,
+      .tile-switch button:active,
+      .location-controls button:active {
+        box-shadow: inset 3px 3px 6px rgba(85,103,115,0.20), inset -3px -3px 6px rgba(255,255,255,0.92);
+      }
+      .sidebar {
+        background: #E4EAF2;
+        border: 1px solid rgba(155,171,191,0.34);
+        border-bottom: 0;
+        border-radius: 24px 24px 0 0;
+        box-shadow: 0 -8px 22px rgba(85,103,115,0.16), 0 -3px 8px rgba(255,255,255,0.82);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+      }
+      .sheet-handle {
+        background: #E4EAF2;
+        border-radius: 24px 24px 0 0;
+        box-shadow: inset 0 3px 5px rgba(255,255,255,0.82);
+      }
+      .sheet-handle-bar {
+        background: #9BABBF;
+        box-shadow: inset 1px 1px 2px rgba(85,103,115,0.22), 1px 1px 2px rgba(255,255,255,0.85);
+      }
+      .sidebar-header {
+        color: #E4EAF2;
+        background: #556773;
+        border: 0;
+        box-shadow: inset 0 2px 4px rgba(46,59,64,0.20), inset 0 -1px 2px rgba(255,255,255,0.12);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+      }
+      .sidebar-content {
+        background: #E4EAF2;
+      }
+      .section-box,
+      .endpoint-card,
+      .metric-card {
+        background: #E4EAF2;
+        border: 1px solid rgba(155,171,191,0.28);
+        border-radius: 16px;
+        box-shadow: 5px 5px 11px rgba(85,103,115,0.18), -5px -5px 11px rgba(255,255,255,0.94);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+      }
+      .search-row input {
+        color: #2E3B40;
+        background: #E4EAF2;
+        border: 1px solid rgba(155,171,191,0.28);
+        border-radius: 12px;
+        box-shadow: inset 4px 4px 8px rgba(85,103,115,0.16), inset -4px -4px 8px rgba(255,255,255,0.94);
+      }
+      .search-row button,
+      button.btn-primary {
+        color: #E4EAF2;
+        background: #556773;
+        border: 1px solid rgba(46,59,64,0.12);
+        border-radius: 12px;
+        box-shadow: 4px 4px 9px rgba(85,103,115,0.22), -3px -3px 8px rgba(255,255,255,0.86);
+      }
+      button.btn-mode,
+      button.btn-reset,
+      button.btn-sub {
+        color: #2E3B40;
+        background: #E4EAF2;
+        border: 1px solid rgba(155,171,191,0.26);
+        border-radius: 12px;
+        box-shadow: 4px 4px 8px rgba(85,103,115,0.18), -4px -4px 8px rgba(255,255,255,0.92);
+      }
+      button.btn-mode.active,
+      .tile-switch button.active {
+        color: #2E3B40;
+        background: #9BABBF;
+        border-color: rgba(85,103,115,0.18);
+        box-shadow: inset 3px 3px 6px rgba(85,103,115,0.24), inset -3px -3px 6px rgba(228,234,242,0.74);
+      }
+      .status-text,
+      .status-text.error,
+      .status-text.success,
+      .badge {
+        color: #2E3B40;
+        background: #D5DDE7;
+        border: 1px solid rgba(155,171,191,0.32);
+        border-radius: 10px;
+        box-shadow: inset 2px 2px 4px rgba(85,103,115,0.12), inset -2px -2px 4px rgba(255,255,255,0.84);
+      }
+      .slider-header span.val,
+      .badge { color: #556773; }
+      input[type="range"] { accent-color: #556773; }
+
     }
     /* Small phones */
     @media (max-width: 390px) and (max-width: 760px) {

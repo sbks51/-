@@ -963,7 +963,7 @@ function buildBellmanFordSteps() {
             const isLight = document.body.classList.contains('light-mode');
             const themeColor = (name, fallback) => theme.getPropertyValue(name).trim() || fallback;
             const isTouchLayout = window.matchMedia('(pointer: coarse)').matches || window.innerWidth <= 1100;
-            const canvasScale = isTouchLayout ? 1.3 : 1;
+            const canvasScale = isTouchLayout ? 1.5 : 1;
 
             ctx.clearRect(0, 0, w, h);
             ctx.save();

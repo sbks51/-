@@ -20,7 +20,7 @@ function findNearestNode(lat, lng) {
   var ids = Object.keys(graphNodes);
   for (var i = 0; i < ids.length; i++) {
     var n = graphNodes[ids[i]];
-    if (!n.adj.length) continue;
+    if (!n.hasRoadConnection) continue;
     var d = haversine(lat, lng, n.lat, n.lng);
     if (d < minD) {
       minD = d;
@@ -283,6 +283,71 @@ function searchPlace() {
     .serverSearchPlace(q);
 }
 
+// 自転車が通行できる方向をOSMタグから判定する。
+// OSM wayのnodes配列の順方向をforward、逆方向をbackwardとする。
+function getBicycleWayDirection(tags) {
+  tags = tags || {};
+
+  var bicycle = String(tags.bicycle || '').toLowerCase();
+  var explicitBicyclePermission = [
+    'yes', 'designated', 'permissive', 'destination'
+  ].indexOf(bicycle) !== -1;
+
+  // 自転車の明示的な通行禁止・押し歩き指定・側道利用指定は走行経路から除外する。
+  if (['no', 'private', 'dismount', 'use_sidepath'].indexOf(bicycle) !== -1) {
+    return { forward: false, backward: false };
+  }
+
+  var accessValues = [
+    String(tags.access || '').toLowerCase(),
+    String(tags.vehicle || '').toLowerCase()
+  ];
+  if (!explicitBicyclePermission &&
+      accessValues.some(function(value) { return value === 'no' || value === 'private'; })) {
+    return { forward: false, backward: false };
+  }
+
+  // 自転車専用の一方通行指定は一般車両のonewayより優先する。
+  var bicycleOneway = String(tags['oneway:bicycle'] || '').toLowerCase();
+  if (['no', '0', 'false'].indexOf(bicycleOneway) !== -1) {
+    return { forward: true, backward: true };
+  }
+  if (['yes', '1', 'true'].indexOf(bicycleOneway) !== -1) {
+    return { forward: true, backward: false };
+  }
+  if (bicycleOneway === '-1') {
+    return { forward: false, backward: true };
+  }
+
+  // 対向自転車レーン・トラック等が明示されていれば逆方向も通行可能とする。
+  var cyclewayValues = [
+    tags.cycleway,
+    tags['cycleway:left'],
+    tags['cycleway:right'],
+    tags['cycleway:both']
+  ].map(function(value) { return String(value || '').toLowerCase(); });
+  var hasOppositeCycleway = cyclewayValues.some(function(value) {
+    return /^opposite(?:_|$)/.test(value);
+  });
+
+  var generalOneway = String(tags.oneway || '').toLowerCase();
+  var isOneWay = ['yes', '1', 'true'].indexOf(generalOneway) !== -1 ||
+    (String(tags.junction || '').toLowerCase() === 'roundabout' &&
+     ['no', '0', 'false'].indexOf(generalOneway) === -1);
+
+  if (isOneWay && hasOppositeCycleway) {
+    return { forward: true, backward: true };
+  }
+  if (isOneWay) {
+    return { forward: true, backward: false };
+  }
+  if (generalOneway === '-1') {
+    return { forward: false, backward: true };
+  }
+
+  return { forward: true, backward: true };
+}
+
 function buildGraph(res) {
   graphNodes = {};
   graphEdges = [];
@@ -294,6 +359,7 @@ function buildGraph(res) {
       lng: nd.lng,
       ele: nd.ele || 0,
       hasSignal: !!nd.hasSignal,
+      hasRoadConnection: false,
       adj: []
     };
   }
@@ -301,6 +367,9 @@ function buildGraph(res) {
   for (var j = 0; j < res.ways.length; j++) {
     var way = res.ways[j];
     var tags = way.tags || {};
+    var direction = getBicycleWayDirection(tags);
+    if (!direction.forward && !direction.backward) continue;
+
     var roadName = tags.name || ('道路 (' + (tags.highway || '一般道') + ')');
     for (var k = 0; k < way.nodes.length - 1; k++) {
       var uId = way.nodes[k];
@@ -330,8 +399,14 @@ function buildGraph(res) {
         signal: factors.signal
       };
       graphEdges.push(edge);
-      u.adj.push({ to: vId, edge: edge });
-      v.adj.push({ to: uId, edge: edge });
+      u.hasRoadConnection = true;
+      v.hasRoadConnection = true;
+      if (direction.forward) {
+        u.adj.push({ to: vId, edge: edge });
+      }
+      if (direction.backward) {
+        v.adj.push({ to: uId, edge: edge });
+      }
     }
   }
 }

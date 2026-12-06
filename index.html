@@ -656,11 +656,11 @@
                 </div>
                 <div class="bg-emerald-50 border border-emerald-100 p-4 rounded-xl">
                     <h3 class="font-bold text-emerald-900 text-base mb-1">2. A* (A-star) アルゴリズム</h3>
-                    <p>ダイクストラ法を改良し、ゴールまでの「推定距離（ヒューリスティック値：ここでは画面上の直線距離）」を加味して探索するアルゴリズムです。ゴール方向を優先的に探索するため、無駄な探索を減らして高速に最短経路を見つけられます。</p>
+                    <p>ダイクストラ法を改良し、ゴールまでの推定コストを加味して探索するアルゴリズムです。このシミュレーターでは画面上の直線距離に、全辺の重みと長さから求めた係数を掛け、推定値が実際の残りコストを超えないようにしています。係数が0になる場合はダイクストラ法と同じ優先順位で探索します。</p>
                 </div>
                 <div class="bg-amber-50 border border-amber-100 p-4 rounded-xl">
                     <h3 class="font-bold text-amber-900 text-base mb-1">3. ベルマン-フォード法 (Bellman-Ford Algorithm)</h3>
-                    <p>すべての辺に対して距離の更新作業を「頂点数 - 1」回繰り返すシンプルなアルゴリズムです。ダイクストラ法より計算回数は多くなりますが、負の重みを持つ辺があっても正しく動作するのが特徴です。</p>
+                    <p>すべての辺に対して距離の更新作業を「頂点数 - 1」回繰り返すアルゴリズムです。負の重みを扱えますが、始点から到達できる負閉路がある場合は最短距離が定まりません。</p>
                 </div>
                 <div class="border-t border-slate-200 pt-4">
                     <h4 class="font-bold text-slate-800 mb-2">シミュレーターの使い方</h4>
@@ -678,6 +678,9 @@
     </div>
 
     <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
-    <script src="https://cdn.jsdelivr.net/gh/sbks51/-@622ccf500e0f34f65e35b6eb4b7262fd4a22e6da/index.js"></script>
+    <script>
+        <?!= include('script_algorithm'); ?>
+    </script>
+    <script src="https://cdn.jsdelivr.net/gh/sbks51/-@NEW_INDEX_REF/index.js"></script>
 </body>
 </html>

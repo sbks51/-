@@ -242,6 +242,36 @@
         #modeHintBanner { font-size: 9px !important; }
       }
 
+
+      /* Enforce readable minimum sizes on touch devices, including Tailwind text utilities. */
+      @media (max-width: 1100px), (pointer: coarse) {
+        body :is(p, span, label, button, a, li, td, th, small, strong, em, output, summary) {
+          font-size: max(1em, 16px) !important;
+          line-height: 1.5 !important;
+        }
+        body :is(h1, h2, h3, h4) {
+          font-size: max(1em, 19px) !important;
+          line-height: 1.4 !important;
+        }
+        body svg,
+        body i[data-lucide] {
+          width: 24px !important;
+          height: 24px !important;
+          min-width: 24px !important;
+          min-height: 24px !important;
+        }
+        body button svg,
+        body a svg {
+          width: 26px !important;
+          height: 26px !important;
+        }
+        body > main button {
+          min-height: 50px !important;
+          padding-top: 9px !important;
+          padding-bottom: 9px !important;
+        }
+      }
+
       /* Mobile readability: larger type, icons and touch targets */
       @media (max-width: 1100px), (pointer: coarse) {
         body > header h1 { font-size: 19px !important; line-height: 1.45 !important; }

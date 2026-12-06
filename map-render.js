@@ -93,7 +93,7 @@
           var nodeKeys = Object.keys(graphNodes);
           for (var k = 0; k < nodeKeys.length; k++) {
             var nd = graphNodes[nodeKeys[k]];
-            if (nd.adj.length === 0) continue;
+            if (!nd.hasRoadConnection) continue;
             var np = latLngToScreen(nd.lat, nd.lng);
             ctx.beginPath();
             ctx.arc(np.x, np.y, 4, 0, Math.PI * 2);

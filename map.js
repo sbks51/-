@@ -31,7 +31,7 @@ var clickMode = 'start';
 var optPathNodes = [];
 var shortPathNodes = [];
 var routeLoading = false;
-var routeDataCache = {};
+var routeDataCache = new Map();
 var routeGeneration = 0;
 
 var OPENFREEMAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty';

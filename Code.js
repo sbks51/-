@@ -349,7 +349,9 @@ function serverFetchMapData(route) {
           try {
             if (responses[ri].getResponseCode() !== 200) continue;
             var elevationData = JSON.parse(responses[ri].getContentText());
-            var elevation = Number(elevationData.elevation);
+            var rawElevation = elevationData && elevationData.elevation;
+            if (rawElevation === null || rawElevation === undefined || rawElevation === '') continue;
+            var elevation = Number(rawElevation);
             if (isFinite(elevation) && elevation > -1000 && elevation < 10000) {
               validSamples.push({
                 lat: samples[ri].lat,

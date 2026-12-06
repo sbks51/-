@@ -361,7 +361,9 @@ function buildGraph(res) {
       id: nd.id,
       lat: nd.lat,
       lng: nd.lng,
-      ele: nd.ele || 0,
+      ele: nd.ele === null || nd.ele === undefined || !isFinite(Number(nd.ele))
+        ? null : Number(nd.ele),
+      eleSource: nd.eleSource || 'unavailable',
       hasSignal: !!nd.hasSignal,
       hasRoadConnection: false,
       adj: []
@@ -384,8 +386,10 @@ function buildGraph(res) {
 
       var dist = Math.max(1, haversine(u.lat, u.lng, v.lat, v.lng));
       var factors = evaluateOsmTags(tags, u.hasSignal || v.hasSignal);
-      var eleDiff = (v.ele || 0) - (u.ele || 0);
-      var gradePct = Math.abs(eleDiff) / dist * 100;
+      var elevationAvailable = u.ele !== null && v.ele !== null &&
+        isFinite(u.ele) && isFinite(v.ele);
+      var eleDiff = elevationAvailable ? v.ele - u.ele : null;
+      var gradePct = elevationAvailable ? Math.abs(eleDiff) / dist * 100 : null;
       var edge = {
         id: way.id + '_' + k,
         from: uId,
@@ -393,9 +397,13 @@ function buildGraph(res) {
         dist: dist,
         eleDiff: eleDiff,
         gradePct: gradePct,
+        elevationAvailable: elevationAvailable,
+        elevationSource: elevationAvailable &&
+          u.eleSource === 'sample' && v.eleSource === 'sample'
+            ? 'sample' : (elevationAvailable ? 'interpolated' : 'unavailable'),
         name: roadName,
         tags: tags,
-        slope: Math.min(1, gradePct / 8),
+        slope: elevationAvailable ? Math.min(1, gradePct / 8) : 0,
         traffic: factors.traffic,
         width: factors.width,
         bikelane: factors.bikelane,

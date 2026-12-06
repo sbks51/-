@@ -459,6 +459,98 @@
       }
       .legend-row { gap: 7px; margin-bottom: 4px; }
 
+      /* Unified cool-blue glass palette for the map and the entire control sheet */
+      .map-wrapper::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        background:
+          linear-gradient(145deg, rgba(196,216,242,0.12), rgba(111,151,202,0.10)),
+          radial-gradient(ellipse at 12% 8%, rgba(225,239,255,0.26), transparent 58%);
+      }
+
+      .sidebar {
+        background: rgba(218,231,248,0.66);
+        border-color: rgba(255,255,255,0.82);
+        box-shadow:
+          0 -18px 48px rgba(24,48,82,0.22),
+          inset 0 1px 0 rgba(255,255,255,0.72);
+      }
+      .sheet-handle {
+        background: linear-gradient(180deg, rgba(255,255,255,0.48), rgba(226,238,252,0.24));
+      }
+      .sidebar-header {
+        background: linear-gradient(115deg, rgba(25,48,78,0.82), rgba(44,73,111,0.72));
+        border-bottom-color: rgba(255,255,255,0.30);
+      }
+      .sidebar-content {
+        background: linear-gradient(160deg, rgba(235,243,253,0.24), rgba(190,211,237,0.18));
+      }
+      .section-box {
+        background: rgba(248,251,255,0.53);
+        border-color: rgba(255,255,255,0.86);
+        box-shadow:
+          0 8px 24px rgba(34,58,91,0.08),
+          inset 0 1px 0 rgba(255,255,255,0.72);
+      }
+      .section-title { color: #203b5d; }
+      .search-row input {
+        background: rgba(255,255,255,0.66);
+        border-color: rgba(255,255,255,0.92);
+        box-shadow: inset 0 1px 2px rgba(37,61,91,0.035);
+      }
+      .search-row button {
+        background: linear-gradient(135deg, rgba(45,82,128,0.92), rgba(55,105,158,0.86));
+        border-color: rgba(255,255,255,0.58);
+        box-shadow: 0 5px 14px rgba(35,70,112,0.16);
+      }
+      button.btn-primary {
+        background: linear-gradient(135deg, rgba(48,105,174,0.92), rgba(65,132,196,0.88));
+        border: 1px solid rgba(255,255,255,0.62);
+        box-shadow: 0 6px 16px rgba(39,91,151,0.17);
+      }
+      button.btn-mode,
+      button.btn-reset,
+      button.btn-sub {
+        background: rgba(255,255,255,0.58);
+        border-color: rgba(255,255,255,0.88);
+        box-shadow: 0 4px 13px rgba(31,56,87,0.075), inset 0 1px 0 rgba(255,255,255,0.62);
+      }
+      button.btn-mode.active {
+        color: #174b83;
+        background: rgba(177,211,250,0.72);
+        border-color: rgba(113,168,226,0.72);
+      }
+      .endpoint-card,
+      .metric-card {
+        background: rgba(255,255,255,0.50);
+        border-color: rgba(255,255,255,0.86);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,0.60);
+      }
+      .status-text {
+        background: rgba(207,226,250,0.54);
+        border-color: rgba(255,255,255,0.76);
+        color: #244b75;
+      }
+      .help-text,
+      .endpoint-value,
+      .road-detail { color: #405a78; }
+      .slider-header { color: #294665; }
+      .slider-header span.val,
+      .metric-card .m-val { color: #205d9b; }
+      .badge {
+        color: #285b87;
+        background: rgba(184,218,248,0.62);
+        border: 1px solid rgba(255,255,255,0.58);
+      }
+      .map-overlay-legend {
+        background: rgba(239,246,255,0.64);
+        border-color: rgba(255,255,255,0.86);
+        color: #294665;
+      }
+
     }
     /* Small phones */
     @media (max-width: 390px) and (max-width: 760px) {

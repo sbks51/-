@@ -5,14 +5,12 @@ var wrapper = null;
 var ctx = null;
 var mapLibreMap = null;
 var mapLibreReady = false;
-var mapLibreStyleType = null;
 
 var centerLat = 34.7038;
 var centerLng = 137.7347;
 var zoom = 16;
 var tileType = 'osm';
 var TILE_SIZE = 256;
-var tileCache = {};
 
 var graphNodes = {};
 var graphEdges = [];
@@ -81,7 +79,6 @@ function setBaseMapStyle(type) {
   tileType = type;
   if (!mapLibreMap) return;
   var style = type === 'gsi' ? getGsiRasterStyle() : OPENFREEMAP_STYLE;
-  mapLibreStyleType = type;
   mapLibreReady = false;
   mapLibreMap.setStyle(style);
 }
@@ -104,7 +101,6 @@ function initializeVectorMap() {
   });
   mapLibreMap.on('load', function() {
     mapLibreReady = true;
-    mapLibreStyleType = tileType;
     applyViewportLabelAlignment();
     syncVectorMapView();
     drawMap();

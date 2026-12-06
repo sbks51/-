@@ -1,0 +1,140 @@
+// 地図タイル・道路・経路の描画
+        function getTileImage(type, z, tx, ty) {
+          var key = type + '/' + z + '/' + tx + '/' + ty;
+          if (tileCache[key]) return tileCache[key];
+          var img = new Image();
+          img.onload = function() { drawMap(); };
+          img.onerror = function() { img.failed = true; drawMap(); };
+          if (type === 'gsi') {
+            img.src = 'https://cyberjapandata.gsi.go.jp/xyz/pale/' + z + '/' + tx + '/' + ty + '.png';
+          } else {
+            img.src = 'https://tile.openstreetmap.org/' + z + '/' + tx + '/' + ty + '.png';
+          }
+          tileCache[key] = img;
+          return img;
+        }
+
+        function drawPin(x, y, color, label) {
+          ctx.beginPath();
+          ctx.arc(x, y, 12, 0, Math.PI * 2);
+          ctx.fillStyle = color;
+          ctx.fill();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 12px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(label, x, y);
+        }
+
+        function drawMap() {
+          var w = wrapper.clientWidth || (window.innerWidth - 390) || 800;
+          var h = wrapper.clientHeight || window.innerHeight || 600;
+          if (canvas.width !== w || canvas.height !== h) {
+            canvas.width = w;
+            canvas.height = h;
+          }
+
+          ctx.fillStyle = '#e2e8f0';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+          var cWorld = latLngToWorld(centerLat, centerLng, zoom);
+          var topLeftX = cWorld.x - canvas.width / 2;
+          var topLeftY = cWorld.y - canvas.height / 2;
+          var minTx = Math.floor(topLeftX / TILE_SIZE);
+          var maxTx = Math.floor((topLeftX + canvas.width) / TILE_SIZE);
+          var minTy = Math.floor(topLeftY / TILE_SIZE);
+          var maxTy = Math.floor((topLeftY + canvas.height) / TILE_SIZE);
+          var maxTile = Math.pow(2, zoom);
+
+          for (var tx = minTx; tx <= maxTx; tx++) {
+            for (var ty = minTy; ty <= maxTy; ty++) {
+              if (ty < 0 || ty >= maxTile) continue;
+              var wrappedTx = ((tx % maxTile) + maxTile) % maxTile;
+              var img = getTileImage(tileType, zoom, wrappedTx, ty);
+              var dx = tx * TILE_SIZE - topLeftX;
+              var dy = ty * TILE_SIZE - topLeftY;
+              if (img.complete && !img.failed && img.naturalWidth > 0) {
+                ctx.drawImage(img, dx, dy, TILE_SIZE, TILE_SIZE);
+              } else {
+                ctx.fillStyle = '#f1f5f9';
+                ctx.fillRect(dx, dy, TILE_SIZE, TILE_SIZE);
+                ctx.strokeStyle = '#cbd5e1';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(dx, dy, TILE_SIZE, TILE_SIZE);
+              }
+            }
+          }
+
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+
+          // 実道路網の描画
+          for (var i = 0; i < graphEdges.length; i++) {
+            var edge = graphEdges[i];
+            var u = graphNodes[edge.from];
+            var v = graphNodes[edge.to];
+            if (!u || !v) continue;
+            var p1 = latLngToScreen(u.lat, u.lng);
+            var p2 = latLngToScreen(v.lat, v.lng);
+            ctx.beginPath();
+            ctx.moveTo(p1.x, p1.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.strokeStyle = 'rgba(100, 116, 139, 0.65)';
+            ctx.lineWidth = 5;
+            ctx.stroke();
+          }
+
+          // 物理的最短経路（破線）
+          if (shortPathNodes.length > 1) {
+            ctx.save();
+            ctx.beginPath();
+            for (var s = 0; s < shortPathNodes.length; s++) {
+              var sp = latLngToScreen(graphNodes[shortPathNodes[s]].lat, graphNodes[shortPathNodes[s]].lng);
+              if (s === 0) ctx.moveTo(sp.x, sp.y);
+              else ctx.lineTo(sp.x, sp.y);
+            }
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = 4;
+            ctx.setLineDash([7, 7]);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // 最適モチベーション経路（青線）
+          if (optPathNodes.length > 1) {
+            ctx.beginPath();
+            for (var o = 0; o < optPathNodes.length; o++) {
+              var op = latLngToScreen(graphNodes[optPathNodes[o]].lat, graphNodes[optPathNodes[o]].lng);
+              if (o === 0) ctx.moveTo(op.x, op.y);
+              else ctx.lineTo(op.x, op.y);
+            }
+            ctx.strokeStyle = '#2563eb';
+            ctx.lineWidth = 7;
+            ctx.stroke();
+          }
+
+          // 交差点の描画
+          var nodeKeys = Object.keys(graphNodes);
+          for (var k = 0; k < nodeKeys.length; k++) {
+            var nd = graphNodes[nodeKeys[k]];
+            if (nd.adj.length === 0) continue;
+            var np = latLngToScreen(nd.lat, nd.lng);
+            ctx.beginPath();
+            ctx.arc(np.x, np.y, 4, 0, Math.PI * 2);
+            ctx.fillStyle = '#334155';
+            ctx.fill();
+          }
+
+          if (startNodeId && graphNodes[startNodeId]) {
+            var spPin = latLngToScreen(graphNodes[startNodeId].lat, graphNodes[startNodeId].lng);
+            drawPin(spPin.x, spPin.y, '#10b981', 'S');
+          }
+          if (goalNodeId && graphNodes[goalNodeId]) {
+            var gpPin = latLngToScreen(graphNodes[goalNodeId].lat, graphNodes[goalNodeId].lng);
+            drawPin(gpPin.x, gpPin.y, '#ef4444', 'G');
+          }
+        }
+

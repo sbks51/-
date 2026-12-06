@@ -47,9 +47,10 @@
           var hasMappedCycleway = (globalCycleway !== '' &&
               globalCycleway !== 'no' && globalCycleway !== 'none') ||
             sideCycleways.some(function(value) { return value !== 'no' && value !== 'none'; });
+          var bothCycleway = String(tags['cycleway:both'] || '').toLowerCase();
           var noCyclewayExplicitly =
             globalCycleway === 'no' || globalCycleway === 'none' ||
-            sideCycleways.indexOf('both-no') !== -1 ||
+            bothCycleway === 'no' || bothCycleway === 'none' ||
             (sideCycleways.length >= 2 &&
              sideCycleways.every(function(value) { return value === 'no' || value === 'none'; }));
           var bikelane = hw === 'cycleway' || hasMappedCycleway

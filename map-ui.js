@@ -490,10 +490,7 @@ function initMapUI() {
     if (Math.hypot(dx, dy) > 3) dragMoved = true;
     lastMouseX = e.clientX;
     lastMouseY = e.clientY;
-    var cWorld = latLngToWorld(centerLat, centerLng, zoom);
-    var nextCenter = worldToLatLng(cWorld.x - dx, cWorld.y - dy, zoom);
-    centerLat = Math.max(-85, Math.min(85, nextCenter.lat));
-    centerLng = nextCenter.lng;
+    panMapByScreenDelta(dx, dy);
     drawMap();
   });
   window.addEventListener('mouseup', function() { isDragging = false; });
@@ -521,10 +518,7 @@ function initMapUI() {
       if (Math.hypot(dx, dy) > 3) dragMoved = true;
       lastMouseX = e.touches[0].clientX;
       lastMouseY = e.touches[0].clientY;
-      var cWorld = latLngToWorld(centerLat, centerLng, zoom);
-      var nextCenter = worldToLatLng(cWorld.x - dx, cWorld.y - dy, zoom);
-      centerLat = Math.max(-85, Math.min(85, nextCenter.lat));
-      centerLng = nextCenter.lng;
+      panMapByScreenDelta(dx, dy);
       drawMap();
     } else if (e.touches.length === 2 && initialPinchDist) {
       var currentDist = Math.hypot(

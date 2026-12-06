@@ -213,18 +213,20 @@ function enableHeadingTracking() {
           String(Math.round(currentHeading)).padStart(3, '0') + '°';
       }
 
-      // 矢印と地図の相対角度を±15度に保つ。
-      // 15度以内は矢印だけが動き、超えた分だけ地図が連続的に追従する。
-      if (mapBearingHeading === null || typeof mapBearingHeading !== 'number') {
-        mapBearingHeading = currentHeading;
-      } else {
-        var headingDelta = ((currentHeading - mapBearingHeading + 540) % 360) - 180;
-        if (headingDelta > 15) {
-          mapBearingHeading = currentHeading - 15;
-        } else if (headingDelta < -15) {
-          mapBearingHeading = currentHeading + 15;
+      // 手動回転中は地図の向きを維持し、センサー値で上書きしない。
+      // 手動回転していない場合は、従来どおり矢印と地図の相対角度を±15度に保つ。
+      if (!manualMapRotation) {
+        if (mapBearingHeading === null || typeof mapBearingHeading !== 'number') {
+          mapBearingHeading = currentHeading;
+        } else {
+          var headingDelta = ((currentHeading - mapBearingHeading + 540) % 360) - 180;
+          if (headingDelta > 15) {
+            mapBearingHeading = currentHeading - 15;
+          } else if (headingDelta < -15) {
+            mapBearingHeading = currentHeading + 15;
+          }
+          mapBearingHeading = (mapBearingHeading + 360) % 360;
         }
-        mapBearingHeading = (mapBearingHeading + 360) % 360;
       }
 
       drawMap();

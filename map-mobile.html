@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>OSM道路網・地形連携 モチベーション経路シミュレーター（スマホ）</title>
   <!-- スマホ版画面。地図ロジックとスタイルは共通ファイルを参照。 -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.2/dist/maplibre-gl.css">
   <?!= include('map-style'); ?>
 </head>
 <body>
@@ -109,6 +110,7 @@
         <span id="currentHeadingDisplay" aria-live="polite">方位：取得待ち</span>
       </div>
     </div>
+    <div id="mapLibreBase" class="maplibre-base" aria-label="地図"></div>
     <canvas id="mapCanvas"></canvas>
     <div class="map-overlay-legend">
       <div class="legend-row"><span class="line-sample" style="background:#2563eb; height:6px;"></span> <b>最適モチベーション経路</b></div>
@@ -117,6 +119,7 @@
     </div>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.2/dist/maplibre-gl.js"></script>
   <script src="https://cdn.jsdelivr.net/gh/sbks51/-@2831b6e3d48e484ce3882d5de6e7bf359709b508/map-geo.js"></script>
 <script src="https://cdn.jsdelivr.net/gh/sbks51/-@71eb87b8d6668e67af601edc91354445b2275587/map-render.js"></script>
 <script src="https://cdn.jsdelivr.net/gh/sbks51/-@8380d5060a0905f0bee125aa9d01c91ac96f2b3f/map-routing.js"></script>

@@ -240,8 +240,6 @@
             (edge.bikelane === 0 ? 'あり' : 'なし');
           var surfaceText = edge.surface === null ? '不明' :
             '負荷 ' + Math.round(edge.surface * 100) + '%';
-          var signalText = edge.signal === null ? '不明（OSM未登録）' :
-            (edge.signal > 0 ? 'あり（OSM登録）' : 'なし');
           var lines = [
             '【道路名】 ' + edge.name,
             '実距離: ' + Math.round(edge.dist) + ' m',

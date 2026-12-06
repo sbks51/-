@@ -19,15 +19,15 @@
     </div>
 
     <div class="sidebar-content" id="sidebarContent">
-      <div class="section-box tile-switch-panel">
-        <div class="section-title">地図の種類</div>
-        <div class="tile-switch">
-          <button type="button" id="tileOsmBtn" class="active">OSM地図</button>
-          <button type="button" id="tileGsiBtn">国土地理院地図</button>
-        </div>
-      </div>
       <div class="section-box">
         <div class="section-title">1. 出発地・目的地</div>
+        <div class="map-type-row">
+          <span class="map-type-label">使用する地図</span>
+          <div class="tile-switch">
+            <button type="button" id="tileOsmBtn" class="active">OSM地図</button>
+            <button type="button" id="tileGsiBtn">国土地理院地図</button>
+          </div>
+        </div>
         <div class="search-row">
           <input type="text" id="placeInput" placeholder="例: 渋谷駅、浜松駅、学校名" />
           <button type="button" id="searchPlaceBtn">地図を移動</button>

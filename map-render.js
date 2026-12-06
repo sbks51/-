@@ -136,5 +136,30 @@
             var gpPin = latLngToScreen(goalPoint.lat, goalPoint.lng);
             drawPin(gpPin.x, gpPin.y, '#ef4444', 'G');
           }
+
+          // GPSで取得した現在地と位置精度を表示
+          if (currentLocation) {
+            var cp = latLngToScreen(currentLocation.lat, currentLocation.lng);
+            var metersPerPixel = 156543.03392 * Math.cos(currentLocation.lat * Math.PI / 180) / Math.pow(2, zoom);
+            var accuracyRadius = Math.max(8, Math.min(180, currentLocation.accuracy / Math.max(metersPerPixel, 0.01)));
+            ctx.beginPath();
+            ctx.arc(cp.x, cp.y, accuracyRadius, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(37, 99, 235, 0.16)';
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(37, 99, 235, 0.55)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(cp.x, cp.y, 9, 0, Math.PI * 2);
+            ctx.fillStyle = '#2563eb';
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(cp.x, cp.y, 3, 0, Math.PI * 2);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+          }
         }
 

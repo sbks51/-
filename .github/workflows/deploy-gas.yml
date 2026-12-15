@@ -8,10 +8,17 @@ on:
       - "Code.js"
       - "appsscript.json"
       - "*.html"
+      - "map.js"
+      - "map-geo.js"
+      - "map-render.js"
+      - "map-routing.js"
+      - "map-ui.js"
+      - "briefing3d.js"
+      - "scripts/sync-gas-wrappers.mjs"
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: gas-production-deploy
@@ -29,6 +36,18 @@ jobs:
         with:
           node-version: "20"
 
+      - name: Generate and commit GAS wrappers from browser sources
+        run: |
+          git fetch origin main
+          git checkout -B main origin/main
+          node scripts/sync-gas-wrappers.mjs
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add map-script.html map-geo-script.html map-render-script.html map-routing-script.html map-ui-script.html briefing3d-script.html
+          if ! git diff --cached --quiet; then
+            git commit -m "Sync GAS wrappers from browser sources"
+            git push origin HEAD:main
+          fi
       - name: Check required GitHub Actions secrets
         env:
           CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}

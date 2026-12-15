@@ -254,7 +254,7 @@ function initializeMapApp() {
     setTimeout(function() {
       drawMap();
       updateEndpointUI();
-      setStatus('出発地を選んでください。地図をクリックすると指定できます。', '');
+      setStatus('目的地を検索してください。出発地は現在地を使うか、地図をタップして設定できます。', '');
       // スマートフォンでは起動時に現在地と、許可不要な方位情報を自動取得する。
       if (window.matchMedia && window.matchMedia('(max-width: 760px)').matches) {
         locateCurrentPosition();

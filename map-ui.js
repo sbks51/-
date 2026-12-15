@@ -6,6 +6,14 @@ var lastMouseY = 0;
 var initialPinchDist = null;
 var zoomCooldown = false;
 
+// The 2D confirmation and 3D HUD share the same 15 km/h ride-time estimate.
+function estimateRideTimeMinutes(distanceMeters) {
+  var meters = Number(distanceMeters);
+  if (!isFinite(meters) || meters < 0) return null;
+  return Math.max(1, Math.round(meters / 250));
+}
+window.estimateRideTimeMinutes = estimateRideTimeMinutes;
+
 function pointToSegmentDist(px, py, x1, y1, x2, y2) {
   var l2 = (x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1);
   if (l2 === 0) return Math.hypot(px - x1, py - y1);
@@ -84,9 +92,20 @@ function showGuidancePrompt(generation) {
   description.className = 'guidance-prompt-description';
   var distanceElement = document.getElementById('resDist');
   var distanceText = distanceElement ? distanceElement.textContent : '';
-  description.textContent = distanceText && distanceText !== '- m' && distanceText !== '経路なし'
-    ? 'ルート距離は ' + distanceText + ' です。3D案内を開始しますか？'
-    : '地図にルートを表示しました。3D案内を開始しますか？';
+  var distanceMatch = String(distanceText).replace(/,/g, '').trim().match(/^([0-9]+(?:\\.[0-9]+)?)\\s*(km|m)$/i);
+  var distanceMeters = distanceMatch
+    ? Number(distanceMatch[1]) * (distanceMatch[2].toLowerCase() === 'km' ? 1000 : 1)
+    : NaN;
+  if (isFinite(distanceMeters)) {
+    var routeDistance = distanceMeters >= 1000
+      ? (distanceMeters / 1000).toFixed(1) + ' km'
+      : Math.round(distanceMeters) + ' m';
+    var estimatedMinutes = estimateRideTimeMinutes(distanceMeters);
+    description.textContent = '距離約 ' + routeDistance + '、所要時間は約' +
+      estimatedMinutes + '分（平均15 km/hの目安）。3D案内を開始しますか？';
+  } else {
+    description.textContent = '地図にルートを表示しました。3D案内を開始しますか？';
+  }
   var actions = document.createElement('div');
   actions.className = 'guidance-prompt-actions';
   var later = document.createElement('button');

@@ -111,36 +111,112 @@ function initializeVectorMap() {
     setStatus('地図ライブラリを読み込めませんでした。通信環境を確認してください。', 'error');
     return;
   }
-  mapLibreMap = new maplibregl.Map({
-    container: 'mapLibreBase',
-    style: OPENFREEMAP_STYLE,
-    center: [centerLng, centerLat],
-    zoom: Math.max(0, zoom - 1),
-    bearing: 0,
-    pitch: 0,
-    interactive: false,
-    attributionControl: true,
-    renderWorldCopies: true
-  });
+
+  var fallbackAttempted = false;
+  var fallbackTimer = null;
+
+  function resizeMap() {
+    if (!mapLibreMap) return;
+    mapLibreMap.resize();
+    if (mapLibreReady) drawMap();
+  }
+
+  function switchToRasterFallback(reason) {
+    if (fallbackAttempted || !mapLibreMap) return;
+    fallbackAttempted = true;
+    if (fallbackTimer) clearTimeout(fallbackTimer);
+    setStatus(
+      '標準地図を読み込めないため、国土地理院の地図に切り替えています。' +
+      (reason ? ' (' + reason + ')' : ''),
+      ''
+    );
+    tileType = 'gsi';
+    var osmButton = document.getElementById('tileOsmBtn');
+    var gsiButton = document.getElementById('tileGsiBtn');
+    if (osmButton) osmButton.classList.remove('active');
+    if (gsiButton) gsiButton.classList.add('active');
+    mapLibreReady = false;
+    lastSyncedMapView = null;
+    try {
+      mapLibreMap.setStyle(getGsiRasterStyle());
+    } catch (error) {
+      setStatus('地図を初期化できませんでした: ' + error.message, 'error');
+    }
+    setTimeout(resizeMap, 100);
+  }
+
+  try {
+    mapLibreMap = new maplibregl.Map({
+      container: 'mapLibreBase',
+      style: OPENFREEMAP_STYLE,
+      center: [centerLng, centerLat],
+      zoom: Math.max(0, zoom - 1),
+      bearing: 0,
+      pitch: 0,
+      interactive: false,
+      attributionControl: true,
+      renderWorldCopies: true,
+      trackResize: true
+    });
+  } catch (error) {
+    setStatus('地図を初期化できませんでした: ' + error.message, 'error');
+    return;
+  }
+
   mapLibreMap.on('load', function() {
     mapLibreReady = true;
+    if (fallbackTimer) clearTimeout(fallbackTimer);
     applyViewportLabelAlignment();
+    lastSyncedMapView = null;
+    resizeMap();
     syncVectorMapView();
     drawMap();
   });
+
   mapLibreMap.on('style.load', function() {
-    applyViewportLabelAlignment();
     mapLibreReady = true;
+    applyViewportLabelAlignment();
+    lastSyncedMapView = null;
+    resizeMap();
     syncVectorMapView();
     drawMap();
+    if (tileType === 'gsi') {
+      setStatus('国土地理院地図を表示しています。', 'success');
+    }
   });
+
   mapLibreMap.on('error', function(event) {
     var message = event && event.error ? event.error.message : '';
-    if (message) setStatus('ベクター地図の読み込みエラー: ' + message, 'error');
+    if (message) {
+      // 個々のタイルの一時的な失敗では即座に切り替えず、
+      // 初期スタイルが読み込めない場合は下のタイムアウトで代替地図へ移行する。
+      console.warn('MapLibre error:', message);
+    }
   });
-  window.addEventListener('resize', function() {
-    if (mapLibreMap) mapLibreMap.resize();
+
+  // iOS Safariではアドレスバーの表示状態で表示領域が変わるため、
+  // visualViewportの変化後にもMapLibreの描画サイズを同期する。
+  window.addEventListener('resize', resizeMap);
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', resizeMap);
+  }
+
+  requestAnimationFrame(function() {
+    resizeMap();
+    requestAnimationFrame(resizeMap);
   });
+
+  // ベクター地図のスタイル取得に失敗した場合の自動フォールバック。
+  fallbackTimer = setTimeout(function() {
+    if (!mapLibreReady) {
+      switchToRasterFallback('標準地図の読み込みがタイムアウトしました');
+      fallbackTimer = setTimeout(function() {
+        if (!mapLibreReady) {
+          setStatus('地図を読み込めません。通信状態を確認するか、ページを再読み込みしてください。', 'error');
+        }
+      }, 12000);
+    }
+  }, 12000);
 }
 
 function setStatus(msg, type) {

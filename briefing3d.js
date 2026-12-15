@@ -260,10 +260,18 @@
     var minY = Math.min.apply(null, routePoints.map(function (p) { return p.y; }));
     routePoints.forEach(function (p) { p.y -= minY; });
 
+    var minX = Math.min.apply(null, routePoints.map(function (p) { return p.x; }));
+    var maxX = Math.max.apply(null, routePoints.map(function (p) { return p.x; }));
+    var minZ = Math.min.apply(null, routePoints.map(function (p) { return p.z; }));
+    var maxZ = Math.max.apply(null, routePoints.map(function (p) { return p.z; }));
+    routeCenter = { x: (minX + maxX) / 2, z: (minZ + maxZ) / 2 };
+    routeExtent = Math.max(100, Math.hypot(maxX - minX, maxZ - minZ));
+    var sceneScale = Math.max(1200, routeExtent * 3);
+
     scene = new THREE.Scene();
     scene.background = new THREE.Color(0xe9eef3);
-    scene.fog = new THREE.Fog(0xe9eef3, 260, 900);
-    camera = new THREE.PerspectiveCamera(52, 1, 0.1, 1800);
+    scene.fog = new THREE.Fog(0xe9eef3, sceneScale * 0.22, sceneScale * 0.9);
+    camera = new THREE.PerspectiveCamera(52, 1, 0.1, Math.max(1800, routeExtent * 4));
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7));
     renderer.shadowMap.enabled = false;
@@ -276,7 +284,7 @@
     scene.add(sun);
 
     var ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(1200, 1200),
+      new THREE.PlaneGeometry(sceneScale, sceneScale),
       new THREE.MeshStandardMaterial({ color: 0xd8e0e5, roughness: 1 })
     );
     ground.rotation.x = -Math.PI / 2;
@@ -313,12 +321,6 @@
     cameraPath = routePoints.map(function (p, index) {
       return { x: p.x, y: p.y, z: p.z, distance: total ? cumulative[index] / total : index / (routePoints.length - 1) };
     });
-    var minX = Math.min.apply(null, routePoints.map(function (p) { return p.x; }));
-    var maxX = Math.max.apply(null, routePoints.map(function (p) { return p.x; }));
-    var minZ = Math.min.apply(null, routePoints.map(function (p) { return p.z; }));
-    var maxZ = Math.max.apply(null, routePoints.map(function (p) { return p.z; }));
-    routeCenter = { x: (minX + maxX) / 2, z: (minZ + maxZ) / 2 };
-    routeExtent = Math.max(100, Math.hypot(maxX - minX, maxZ - minZ));
     duration = Math.max(16, Math.min(36, total / 12));
     resize();
     updateCamera(0);

@@ -1,0 +1,835 @@
+<script>
+// 地図操作・画面UI
+var isDragging = false;
+var dragMoved = false;
+var lastMouseX = 0;
+var lastMouseY = 0;
+var initialPinchDist = null;
+var zoomCooldown = false;
+
+function pointToSegmentDist(px, py, x1, y1, x2, y2) {
+  var l2 = (x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1);
+  if (l2 === 0) return Math.hypot(px - x1, py - y1);
+  var t = ((px - x1) * (x2 - x1) + (py - y1) * (y2 - y1)) / l2;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(px - (x1 + t * (x2 - x1)), py - (y1 + t * (y2 - y1)));
+}
+
+function findNearestNode(lat, lng) {
+  var bestId = null;
+  var minD = Infinity;
+  var ids = Object.keys(graphNodes);
+  for (var i = 0; i < ids.length; i++) {
+    var n = graphNodes[ids[i]];
+    if (!n.hasRoadConnection) continue;
+    var d = haversine(lat, lng, n.lat, n.lng);
+    if (d < minD) {
+      minD = d;
+      bestId = n.id;
+    }
+  }
+  return bestId;
+}
+
+function updateEndpointUI() {
+  document.getElementById('startPointText').textContent = startPoint
+    ? startPoint.lat.toFixed(5) + ', ' + startPoint.lng.toFixed(5)
+    : '未設定';
+  document.getElementById('goalPointText').textContent = goalPoint
+    ? goalPoint.lat.toFixed(5) + ', ' + goalPoint.lng.toFixed(5)
+    : '未設定';
+  document.getElementById('modeStart').classList.toggle('active', clickMode === 'start');
+  document.getElementById('modeGoal').classList.toggle('active', clickMode === 'goal');
+  document.getElementById('modeStart').textContent = startPoint ? '出発地を変更' : '出発地を選ぶ';
+  document.getElementById('modeGoal').textContent = goalPoint ? '目的地を変更' : '目的地を選ぶ';
+}
+
+function clearRouteData() {
+  // Invalidate any visible 3D preview as soon as its source route is cleared.
+  if (typeof window.stop3DBriefing === 'function') window.stop3DBriefing();
+  graphNodes = {};
+  graphEdges = [];
+  startNodeId = null;
+  goalNodeId = null;
+  startSnapDistance = 0;
+  goalSnapDistance = 0;
+  optPathNodes = [];
+  shortPathNodes = [];
+  document.getElementById('resDist').textContent = '- m';
+  document.getElementById('resCost').textContent = '-';
+  document.getElementById('routeCompareText').textContent = '';
+  document.getElementById('roadInfo').textContent =
+    '道路データ取得後、道路線をクリックすると区間の詳細を表示します。';
+}
+
+function setEndpoint(mode, point) {
+  routeGeneration++;
+  routeLoading = false;
+  if (mode === 'start') {
+    startPoint = { lat: point.lat, lng: point.lng };
+    clickMode = goalPoint ? null : 'goal';
+  } else {
+    goalPoint = { lat: point.lat, lng: point.lng };
+    clickMode = null;
+  }
+  clearRouteData();
+  updateEndpointUI();
+  drawMap();
+
+  if (startPoint && goalPoint) {
+    loadRouteNetwork();
+  } else {
+    setStatus(mode === 'start'
+      ? '出発地を設定しました。次に目的地を選んでください。'
+      : '目的地を設定しました。出発地も選んでください。', 'success');
+  }
+}
+
+function resetEndpoints() {
+  routeGeneration++;
+  routeLoading = false;
+  startPoint = null;
+  goalPoint = null;
+  clickMode = 'start';
+  clearRouteData();
+  updateEndpointUI();
+  drawMap();
+  setStatus('出発地を選んでください。地図をクリックすると指定できます。', '');
+}
+
+function locateCurrentPosition(done) {
+  var button = document.getElementById('locateMeBtn');
+  var info = document.getElementById('currentLocationInfo');
+  if (!navigator.geolocation) {
+    button.disabled = false;
+    button.textContent = '再取得';
+    info.textContent = '位置情報に非対応';
+    setStatus('このブラウザでは位置情報を利用できません。', 'error');
+    if (done) done(false);
+    return;
+  }
+  button.disabled = true;
+  button.textContent = '取得中...';
+  info.textContent = 'GPSを確認中';
+  navigator.geolocation.getCurrentPosition(function(position) {
+    currentLocation = {
+      lat: position.coords.latitude,
+      lng: position.coords.longitude,
+      accuracy: position.coords.accuracy
+    };
+    centerLat = currentLocation.lat;
+    centerLng = currentLocation.lng;
+    if (zoom < 16) zoom = 16;
+
+    // 取得した現在地を出発地に設定する。目的地が設定済みなら経路も自動で再計算される。
+    setEndpoint('start', currentLocation);
+
+    button.disabled = false;
+    button.textContent = '再取得';
+    info.textContent = '取得済み・精度 約' + Math.round(currentLocation.accuracy) + 'm';
+    if (done) done(true);
+  }, function(error) {
+    button.disabled = false;
+    button.textContent = '再取得';
+    var message = '現在地を取得できませんでした。';
+    if (error.code === 1) message += '位置情報の利用が許可されていません。ブラウザのサイト設定を確認してください。';
+    else if (error.code === 2) message += '位置情報を確認できませんでした。端末の位置情報設定を確認してください。';
+    else if (error.code === 3) message += '取得がタイムアウトしました。通信環境のよい場所で再試行してください。';
+    info.textContent = '取得失敗';
+    setStatus(message, 'error');
+    if (done) done(false);
+  }, {
+    enableHighAccuracy: true,
+    timeout: 20000,
+    maximumAge: 0
+  });
+}
+
+function refreshAllData() {
+  // 手動回転分を解除し、現在の端末方位（未取得なら北）へ戻してから再取得する。
+  manualMapRotation = false;
+  mapBearingHeading = (typeof currentHeading === 'number' && isFinite(currentHeading))
+    ? currentHeading
+    : 0;
+  drawMap();
+
+  // iOSではセンサー許可要求がユーザー操作中に必要なため、位置取得より先に呼ぶ。
+  enableHeadingTracking();
+  var button = document.getElementById('locateMeBtn');
+  button.disabled = true;
+  button.textContent = '再取得中...';
+  locateCurrentPosition(function(success) {
+    if (!success) return;
+    // locateCurrentPosition内のsetEndpoint()が、必要なら経路の再取得まで行う。
+    if (!goalPoint) {
+      setStatus('現在地を出発地に設定しました。目的地を選ぶと道路データを取得します。', 'success');
+    }
+  });
+}
+
+function setHeadingStatus(message) {
+  var display = document.getElementById('currentHeadingDisplay');
+  if (display) display.textContent = '方位：' + message;
+}
+
+function initializeHeadingTracking() {
+  if (!('DeviceOrientationEvent' in window)) {
+    setHeadingStatus('この端末は方位センサーに対応していません。');
+    return;
+  }
+
+  // iOSでは許可要求をユーザー操作中に行う必要があるため、起動時には要求しない。
+  if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+    setHeadingStatus('「再取得」を押すと利用許可を求めます。');
+    return;
+  }
+
+  // 許可ダイアログを必要としない端末では、ページ起動時に自動で開始する。
+  enableHeadingTracking();
+}
+
+function enableHeadingTracking() {
+  function report(message) {
+    setHeadingStatus(message);
+  }
+
+  if (headingTracking) return;
+  if (!('DeviceOrientationEvent' in window)) {
+    report('この端末は方位センサーに対応していません。');
+    return;
+  }
+
+  function beginTracking() {
+    headingTracking = true;
+    report('方位センサーを起動しました。向きを確認中...');
+
+    function handleOrientation(event) {
+      var heading = null;
+      if (typeof event.webkitCompassHeading === 'number') {
+        heading = event.webkitCompassHeading;
+      } else if (event.absolute && typeof event.alpha === 'number') {
+        var screenAngle = (screen.orientation && typeof screen.orientation.angle === 'number')
+          ? screen.orientation.angle
+          : (typeof window.orientation === 'number' ? window.orientation : 0);
+        heading = (360 - event.alpha + screenAngle + 360) % 360;
+      }
+      if (heading === null || !isFinite(heading)) return;
+      currentHeading = (heading + 360) % 360;
+
+      // 方位表示は15度の地図追従判定とは独立して、センサー値ごとに更新する。
+      var headingDisplay = document.getElementById('currentHeadingDisplay');
+      if (headingDisplay) {
+        var directions = ['北', '北東', '東', '南東', '南', '南西', '西', '北西'];
+        var directionIndex = Math.round(currentHeading / 45) % 8;
+        headingDisplay.textContent =
+          '方位：' + directions[directionIndex] + ' ' +
+          String(Math.round(currentHeading)).padStart(3, '0') + '°';
+      }
+
+      // 手動回転中は地図の向きを維持し、センサー値で上書きしない。
+      // 手動回転していない場合は、従来どおり矢印と地図の相対角度を±15度に保つ。
+      if (!manualMapRotation) {
+        if (mapBearingHeading === null || typeof mapBearingHeading !== 'number') {
+          mapBearingHeading = currentHeading;
+        } else {
+          var headingDelta = ((currentHeading - mapBearingHeading + 540) % 360) - 180;
+          if (headingDelta > 15) {
+            mapBearingHeading = currentHeading - 15;
+          } else if (headingDelta < -15) {
+            mapBearingHeading = currentHeading + 15;
+          }
+          mapBearingHeading = (mapBearingHeading + 360) % 360;
+        }
+      }
+
+      drawMap();
+    }
+
+    window.addEventListener('deviceorientation', handleOrientation, true);
+    window.addEventListener('deviceorientationabsolute', handleOrientation, true);
+  }
+
+  if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+    DeviceOrientationEvent.requestPermission().then(function(permission) {
+      if (permission === 'granted') {
+        beginTracking();
+      } else {
+        report('利用が許可されていません。「再取得」から再試行してください。');
+      }
+    }).catch(function() {
+      report('開始できませんでした。「再取得」から再試行してください。');
+    });
+  } else {
+    beginTracking();
+  }
+}
+function searchPlace() {
+  var q = document.getElementById('placeInput').value.trim();
+  if (!q) return;
+  if (typeof google === 'undefined' || !google.script || !google.script.run) {
+    setStatus('GASのデプロイURLから開いてください。', 'error');
+    return;
+  }
+  setStatus('「' + q + '」を検索中...', '');
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (res && res.ok) {
+        centerLat = res.lat;
+        centerLng = res.lon;
+        zoom = 16;
+        drawMap();
+        setStatus('「' + res.name + '」周辺へ移動しました。出発地または目的地を選んでください。', 'success');
+      } else {
+        setStatus(res ? res.error : '検索に失敗しました。', 'error');
+      }
+    })
+    .withFailureHandler(function(err) {
+      setStatus('地名検索エラー: ' + err.message, 'error');
+    })
+    .serverSearchPlace(q);
+}
+
+// 自転車が通行できる方向をOSMタグから判定する。
+// OSM wayのnodes配列の順方向をforward、逆方向をbackwardとする。
+function getBicycleWayDirection(tags) {
+  tags = tags || {};
+
+  var bicycle = String(tags.bicycle || '').toLowerCase();
+  var explicitBicyclePermission = [
+    'yes', 'designated', 'permissive', 'destination'
+  ].indexOf(bicycle) !== -1;
+
+  // 自転車の明示的な通行禁止・押し歩き指定・側道利用指定は走行経路から除外する。
+  if (['no', 'private', 'dismount', 'use_sidepath'].indexOf(bicycle) !== -1) {
+    return { forward: false, backward: false };
+  }
+
+  var accessValues = [
+    String(tags.access || '').toLowerCase(),
+    String(tags.vehicle || '').toLowerCase()
+  ];
+  if (!explicitBicyclePermission &&
+      accessValues.some(function(value) { return value === 'no' || value === 'private'; })) {
+    return { forward: false, backward: false };
+  }
+
+  // 自転車専用の一方通行指定は一般車両のonewayより優先する。
+  var bicycleOneway = String(tags['oneway:bicycle'] || '').toLowerCase();
+  if (['no', '0', 'false'].indexOf(bicycleOneway) !== -1) {
+    return { forward: true, backward: true };
+  }
+  if (['yes', '1', 'true'].indexOf(bicycleOneway) !== -1) {
+    return { forward: true, backward: false };
+  }
+  if (bicycleOneway === '-1') {
+    return { forward: false, backward: true };
+  }
+
+  // 対向自転車レーン・トラック等が明示されていれば逆方向も通行可能とする。
+  var cyclewayValues = [
+    tags.cycleway,
+    tags['cycleway:left'],
+    tags['cycleway:right'],
+    tags['cycleway:both']
+  ].map(function(value) { return String(value || '').toLowerCase(); });
+  var hasOppositeCycleway = cyclewayValues.some(function(value) {
+    return /^opposite(?:_|$)/.test(value);
+  });
+
+  var generalOneway = String(tags.oneway || '').toLowerCase();
+  var isRoundabout = String(tags.junction || '').toLowerCase() === 'roundabout';
+
+  if (generalOneway === '-1') {
+    return hasOppositeCycleway
+      ? { forward: true, backward: true }
+      : { forward: false, backward: true };
+  }
+
+  var isOneWay = ['yes', '1', 'true'].indexOf(generalOneway) !== -1 ||
+    (isRoundabout && ['no', '0', 'false'].indexOf(generalOneway) === -1);
+
+  if (isOneWay && hasOppositeCycleway) {
+    return { forward: true, backward: true };
+  }
+  if (isOneWay) {
+    return { forward: true, backward: false };
+  }
+
+  return { forward: true, backward: true };
+}
+
+function buildGraph(res) {
+  graphNodes = {};
+  graphEdges = [];
+  for (var i = 0; i < res.nodes.length; i++) {
+    var nd = res.nodes[i];
+    graphNodes[nd.id] = {
+      id: nd.id,
+      lat: nd.lat,
+      lng: nd.lng,
+      ele: nd.ele === null || nd.ele === undefined || !isFinite(Number(nd.ele))
+        ? null : Number(nd.ele),
+      eleSource: nd.eleSource || 'unavailable',
+      hasSignal: !!nd.hasSignal,
+      hasRoadConnection: false,
+      adj: []
+    };
+  }
+
+  for (var j = 0; j < res.ways.length; j++) {
+    var way = res.ways[j];
+    var tags = way.tags || {};
+    var direction = getBicycleWayDirection(tags);
+    if (!direction.forward && !direction.backward) continue;
+
+    var roadName = tags.name || ('道路 (' + (tags.highway || '一般道') + ')');
+    for (var k = 0; k < way.nodes.length - 1; k++) {
+      var uId = way.nodes[k];
+      var vId = way.nodes[k + 1];
+      var u = graphNodes[uId];
+      var v = graphNodes[vId];
+      if (!u || !v) continue;
+
+      var dist = Math.max(1, haversine(u.lat, u.lng, v.lat, v.lng));
+      var factors = evaluateOsmTags(tags);
+      var elevationAvailable = u.ele !== null && v.ele !== null &&
+        isFinite(u.ele) && isFinite(v.ele);
+      var eleDiff = elevationAvailable ? v.ele - u.ele : null;
+      var gradePct = elevationAvailable ? Math.abs(eleDiff) / dist * 100 : null;
+      var edge = {
+        id: way.id + '_' + k,
+        from: uId,
+        to: vId,
+        forwardAllowed: direction.forward,
+        backwardAllowed: direction.backward,
+        dist: dist,
+        eleDiff: eleDiff,
+        gradePct: gradePct,
+        elevationAvailable: elevationAvailable,
+        elevationSource: elevationAvailable &&
+          u.eleSource === 'sample' && v.eleSource === 'sample'
+            ? 'sample' : (elevationAvailable ? 'interpolated' : 'unavailable'),
+        name: roadName,
+        tags: tags,
+        slope: elevationAvailable ? Math.min(1, gradePct / 8) : null,
+        traffic: factors.traffic,
+        width: factors.width,
+        bikelane: factors.bikelane,
+        surface: factors.surface,
+        signal: factors.signal,
+        factorSources: {
+          traffic: factors.trafficSource,
+          width: factors.widthSource,
+          bikelane: factors.bikelaneSource,
+          surface: factors.surfaceSource,
+          signal: factors.signalSource
+        }
+      };
+      graphEdges.push(edge);
+      u.hasRoadConnection = true;
+      v.hasRoadConnection = true;
+      if (direction.forward) {
+        u.adj.push({ to: vId, edge: edge });
+      }
+      if (direction.backward) {
+        v.adj.push({ to: uId, edge: edge });
+      }
+    }
+  }
+}
+
+function fetchRouteAttempt(radius, attemptIndex, generation) {
+  if (generation !== routeGeneration) return;
+  var cacheKey = [
+    startPoint.lat.toFixed(5), startPoint.lng.toFixed(5),
+    goalPoint.lat.toFixed(5), goalPoint.lng.toFixed(5), radius
+  ].join(':');
+
+  function tryNext(reason) {
+    var radii = [350, 700, 1400, 2400];
+    if (attemptIndex + 1 < radii.length) {
+      setStatus(reason + ' 取得範囲を左右' + radii[attemptIndex + 1] + 'mに広げています...', '');
+      fetchRouteAttempt(radii[attemptIndex + 1], attemptIndex + 1, generation);
+    } else {
+      clearRouteData();
+      routeLoading = false;
+      updateEndpointUI();
+      setStatus(reason + ' 近い場所を選び直すか、地図を移動して再指定してください。', 'error');
+    }
+  }
+
+  function handleResult(res) {
+    if (generation !== routeGeneration) return;
+    if (!res || !res.ok) {
+      tryNext(res && res.error ? res.error : '道路データを取得できませんでした。');
+      return;
+    }
+
+    buildGraph(res);
+    startNodeId = findNearestNode(startPoint.lat, startPoint.lng);
+    goalNodeId = findNearestNode(goalPoint.lat, goalPoint.lng);
+
+    if (!startNodeId || !goalNodeId) {
+      tryNext('出発地・目的地付近の道路が見つかりませんでした。');
+      return;
+    }
+
+    var startNode = graphNodes[startNodeId];
+    var goalNode = graphNodes[goalNodeId];
+    startSnapDistance = haversine(startPoint.lat, startPoint.lng, startNode.lat, startNode.lng);
+    goalSnapDistance = haversine(goalPoint.lat, goalPoint.lng, goalNode.lat, goalNode.lng);
+    if (startSnapDistance > radius + 150 || goalSnapDistance > radius + 150) {
+      tryNext('地点付近の道路までの距離が遠いため、取得範囲を広げます。');
+      return;
+    }
+
+    var test = runDijkstra(startNodeId, goalNodeId, function(edge) { return edge.dist; });
+    if (!isFinite(test.totalCost) || test.pathNodes.length === 0) {
+      tryNext('道路網がつながっていないため、取得範囲を広げます。');
+      return;
+    }
+
+    routeLoading = false;
+    updateSimulation();
+    updateEndpointUI();
+    var elevationSummary = '標高取得 ' + Number(res.elevationSampleCount || 0) +
+      '地点・補間 ' + Number(res.elevationInterpolatedNodeCount || 0) +
+      'ノード・未取得 ' + Number(res.elevationUnavailableNodeCount || 0) + 'ノード';
+    setStatus('ルートを取得しました。道路区間 ' + graphEdges.length +
+      '本（取得幅：左右' + radius + 'm）。' + elevationSummary, 'success');
+
+    // 3Dブリーフィングはルート確定後に自動再生する。失敗時も2D地図は維持する。
+    if (typeof window.start3DBriefing === 'function') {
+      window.setTimeout(function() {
+        if (generation === routeGeneration && optPathNodes && optPathNodes.length > 1) {
+          window.start3DBriefing();
+        }
+      }, 450);
+    }
+  }
+
+  if (routeDataCache.has(cacheKey)) {
+    var cachedResult = routeDataCache.get(cacheKey);
+    // 最近使った項目を末尾へ移し、LRU方式で再利用する。
+    routeDataCache.delete(cacheKey);
+    routeDataCache.set(cacheKey, cachedResult);
+    handleResult(cachedResult);
+    return;
+  }
+
+  if (typeof google === 'undefined' || !google.script || !google.script.run) {
+    routeLoading = false;
+    setStatus('GASのデプロイURLから開いてください。', 'error');
+    return;
+  }
+
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (generation !== routeGeneration) return;
+      if (res && res.ok) {
+        routeDataCache.set(cacheKey, res);
+        if (routeDataCache.size > 8) {
+          var oldestCacheKey = routeDataCache.keys().next().value;
+          routeDataCache.delete(oldestCacheKey);
+        }
+      }
+      handleResult(res);
+    })
+    .withFailureHandler(function(err) {
+      if (generation !== routeGeneration) return;
+      tryNext('サーバー通信エラー: ' + err.message);
+    })
+    .serverFetchMapData({ start: startPoint, goal: goalPoint, radiusMeters: radius });
+}
+
+function loadRouteNetwork() {
+  if (routeLoading || !startPoint || !goalPoint) return;
+  routeLoading = true;
+  routeGeneration++;
+  var generation = routeGeneration;
+  clearRouteData();
+  setStatus('2地点の間にある道路を取得しています...', '');
+  fetchRouteAttempt(350, 0, generation);
+}
+
+function initBottomSheet() {
+  var sheet = document.getElementById('controlSheet');
+  var handle = document.getElementById('bottomSheetHandle');
+  var label = handle ? handle.querySelector('.sheet-handle-label') : null;
+  if (!sheet || !handle) return;
+
+  function setExpanded(expanded) {
+    sheet.classList.toggle('sheet-expanded', expanded);
+    handle.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+    handle.setAttribute('aria-label', expanded ? '操作パネルを閉じる' : '操作パネルを展開');
+    if (label) {
+      label.textContent = expanded ? '下にスワイプして地図を広く表示' : '上にスワイプして操作項目を表示';
+    }
+  }
+
+  handle.addEventListener('click', function() {
+    setExpanded(!sheet.classList.contains('sheet-expanded'));
+  });
+
+  var touchStartY = null;
+  var touchStartX = null;
+  var suppressClick = false;
+  var swipeRecognized = false;
+  // The grab area includes both the handle strip and the title header.
+  var swipeTargets = [handle, sheet.querySelector('.sidebar-header')].filter(Boolean);
+
+  swipeTargets.forEach(function(target) {
+    target.addEventListener('touchstart', function(e) {
+      if (e.touches.length !== 1) {
+        touchStartY = null;
+        touchStartX = null;
+        return;
+      }
+      touchStartY = e.touches[0].clientY;
+      touchStartX = e.touches[0].clientX;
+      swipeRecognized = false;
+    }, { passive: true });
+
+    // Prevent vertical browser overscroll while the sheet is being dragged.
+    target.addEventListener('touchmove', function(e) {
+      if (touchStartY === null || e.touches.length !== 1) return;
+      var dx = e.touches[0].clientX - touchStartX;
+      var dy = e.touches[0].clientY - touchStartY;
+      if (Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx)) {
+        swipeRecognized = true;
+        if (e.cancelable) e.preventDefault();
+      }
+    }, { passive: false });
+
+    target.addEventListener('touchend', function(e) {
+      if (touchStartY === null || !e.changedTouches.length) return;
+      var deltaY = e.changedTouches[0].clientY - touchStartY;
+      touchStartY = null;
+      touchStartX = null;
+      if (!swipeRecognized || Math.abs(deltaY) < 35) return;
+      setExpanded(deltaY < 0);
+      suppressClick = true;
+    }, { passive: true });
+
+    target.addEventListener('touchcancel', function() {
+      touchStartY = null;
+      touchStartX = null;
+      swipeRecognized = false;
+    }, { passive: true });
+  });
+
+  handle.addEventListener('click', function(e) {
+    if (!suppressClick) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    suppressClick = false;
+  }, true);
+}
+
+function initMapUI() {
+  initBottomSheet();
+  canvas.addEventListener('mousedown', function(e) {
+    isDragging = true;
+    dragMoved = false;
+    lastMouseX = e.clientX;
+    lastMouseY = e.clientY;
+  });
+
+  window.addEventListener('mousemove', function(e) {
+    if (!isDragging) return;
+    var dx = e.clientX - lastMouseX;
+    var dy = e.clientY - lastMouseY;
+    if (Math.hypot(dx, dy) > 3) dragMoved = true;
+    lastMouseX = e.clientX;
+    lastMouseY = e.clientY;
+    panMapByScreenDelta(dx, dy);
+    drawMap();
+  });
+  window.addEventListener('mouseup', function() { isDragging = false; });
+
+  var previousTouchAngle = null;
+
+  canvas.addEventListener('touchstart', function(e) {
+    if (e.touches.length === 1) {
+      isDragging = true;
+      dragMoved = false;
+      lastMouseX = e.touches[0].clientX;
+      lastMouseY = e.touches[0].clientY;
+      initialPinchDist = null;
+      previousTouchAngle = null;
+    } else if (e.touches.length === 2) {
+      isDragging = false;
+      var touchDx = e.touches[1].clientX - e.touches[0].clientX;
+      var touchDy = e.touches[1].clientY - e.touches[0].clientY;
+      initialPinchDist = Math.hypot(touchDx, touchDy);
+      previousTouchAngle = Math.atan2(touchDy, touchDx) * 180 / Math.PI;
+    }
+  }, { passive: false });
+
+  canvas.addEventListener('touchmove', function(e) {
+    e.preventDefault();
+    if (e.touches.length === 1 && isDragging) {
+      var dx = e.touches[0].clientX - lastMouseX;
+      var dy = e.touches[0].clientY - lastMouseY;
+      if (Math.hypot(dx, dy) > 3) dragMoved = true;
+      lastMouseX = e.touches[0].clientX;
+      lastMouseY = e.touches[0].clientY;
+      panMapByScreenDelta(dx, dy);
+      drawMap();
+    } else if (e.touches.length === 2 && initialPinchDist) {
+      var touchDx = e.touches[1].clientX - e.touches[0].clientX;
+      var touchDy = e.touches[1].clientY - e.touches[0].clientY;
+      var currentDist = Math.hypot(touchDx, touchDy);
+      var currentAngle = Math.atan2(touchDy, touchDx) * 180 / Math.PI;
+
+      // 2本指のひねり操作で地図を回転する。
+      if (previousTouchAngle !== null) {
+        var angleDelta = ((currentAngle - previousTouchAngle + 540) % 360) - 180;
+        if (Math.abs(angleDelta) > 0.15) {
+          if (typeof mapBearingHeading !== 'number' || !isFinite(mapBearingHeading)) {
+            mapBearingHeading = 0;
+          }
+          mapBearingHeading = (mapBearingHeading - angleDelta + 360) % 360;
+          manualMapRotation = true;
+          drawMap();
+        }
+      }
+      previousTouchAngle = currentAngle;
+
+      // 回転と同時に、従来どおり2本指の開閉で拡大・縮小する。
+      var scale = currentDist / initialPinchDist;
+      if (!zoomCooldown && scale > 1.2 && zoom < 18) {
+        zoom++;
+        drawMap();
+        initialPinchDist = currentDist;
+        zoomCooldown = true;
+        setTimeout(function() { zoomCooldown = false; }, 250);
+      } else if (!zoomCooldown && scale < 0.8 && zoom > 11) {
+        zoom--;
+        drawMap();
+        initialPinchDist = currentDist;
+        zoomCooldown = true;
+        setTimeout(function() { zoomCooldown = false; }, 250);
+      }
+    }
+  }, { passive: false });
+
+  canvas.addEventListener('touchend', function(e) {
+    if (e.touches.length < 2) {
+      initialPinchDist = null;
+      previousTouchAngle = null;
+    }
+    if (e.touches.length === 0) isDragging = false;
+  });
+
+  canvas.addEventListener('wheel', function(e) {
+    e.preventDefault();
+    if (zoomCooldown) return;
+    if (e.deltaY < -10 && zoom < 18) {
+      zoom++;
+      drawMap();
+      zoomCooldown = true;
+      setTimeout(function() { zoomCooldown = false; }, 250);
+    } else if (e.deltaY > 10 && zoom > 11) {
+      zoom--;
+      drawMap();
+      zoomCooldown = true;
+      setTimeout(function() { zoomCooldown = false; }, 250);
+    }
+  }, { passive: false });
+
+  canvas.addEventListener('click', function(e) {
+    if (dragMoved) return;
+    var rect = canvas.getBoundingClientRect();
+    var sx = e.clientX - rect.left;
+    var sy = e.clientY - rect.top;
+
+    if (clickMode === 'start' || clickMode === 'goal') {
+      setEndpoint(clickMode, screenToLatLng(sx, sy));
+      return;
+    }
+
+    if (!graphEdges.length) return;
+    var clickedEdge = null;
+    var minEdgeDist = 12;
+    for (var i = 0; i < graphEdges.length; i++) {
+      var edge = graphEdges[i];
+      var p1 = latLngToScreen(graphNodes[edge.from].lat, graphNodes[edge.from].lng);
+      var p2 = latLngToScreen(graphNodes[edge.to].lat, graphNodes[edge.to].lng);
+      var d = pointToSegmentDist(sx, sy, p1.x, p1.y, p2.x, p2.y);
+      if (d < minEdgeDist) {
+        minEdgeDist = d;
+        clickedEdge = edge;
+      }
+    }
+    if (clickedEdge) showRoadDetail(clickedEdge);
+  });
+
+  document.getElementById('searchPlaceBtn').addEventListener('click', searchPlace);
+  document.getElementById('locateMeBtn').addEventListener('click', refreshAllData);
+  document.getElementById('placeInput').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') searchPlace();
+  });
+  document.getElementById('zoomInBtn').addEventListener('click', function() {
+    if (zoom < 18) { zoom++; drawMap(); }
+  });
+  document.getElementById('zoomOutBtn').addEventListener('click', function() {
+    if (zoom > 11) { zoom--; drawMap(); }
+  });
+  document.getElementById('modeStart').addEventListener('click', function() {
+    clickMode = 'start';
+    updateEndpointUI();
+    setStatus('地図上で出発地をクリックしてください。', '');
+  });
+  document.getElementById('modeGoal').addEventListener('click', function() {
+    clickMode = 'goal';
+    updateEndpointUI();
+    setStatus('地図上で目的地をクリックしてください。', '');
+  });
+  document.getElementById('resetRouteBtn').addEventListener('click', resetEndpoints);
+
+  document.getElementById('tileOsmBtn').addEventListener('click', function() {
+    setBaseMapStyle('osm');
+    document.getElementById('tileOsmBtn').classList.add('active');
+    document.getElementById('tileGsiBtn').classList.remove('active');
+    drawMap();
+  });
+  document.getElementById('tileGsiBtn').addEventListener('click', function() {
+    setBaseMapStyle('gsi');
+    document.getElementById('tileGsiBtn').classList.add('active');
+    document.getElementById('tileOsmBtn').classList.remove('active');
+    drawMap();
+  });
+
+  var sliderKeys = ['slope', 'traffic', 'width', 'bikelane', 'surface', 'signal'];
+  for (var s = 0; s < sliderKeys.length; s++) {
+    document.getElementById('w-' + sliderKeys[s]).addEventListener('input', updateSimulation);
+  }
+  document.getElementById('presetShortest').addEventListener('click', function() {
+    for (var i = 0; i < sliderKeys.length; i++) {
+      document.getElementById('w-' + sliderKeys[i]).value = 0;
+    }
+    updateSimulation();
+  });
+  document.getElementById('presetSafety').addEventListener('click', function() {
+    document.getElementById('w-slope').value = 3.0;
+    document.getElementById('w-traffic').value = 3.5;
+    document.getElementById('w-width').value = 2.5;
+    document.getElementById('w-bikelane').value = 4.0;
+    document.getElementById('w-surface').value = 2.0;
+    document.getElementById('w-signal').value = 0.5;
+    updateSimulation();
+  });
+  document.getElementById('presetSpeed').addEventListener('click', function() {
+    document.getElementById('w-slope').value = 1.5;
+    document.getElementById('w-traffic').value = 1.0;
+    document.getElementById('w-width').value = 0.5;
+    document.getElementById('w-bikelane').value = 0.5;
+    document.getElementById('w-surface').value = 1.0;
+    document.getElementById('w-signal').value = 4.5;
+    updateSimulation();
+  });
+  window.addEventListener('resize', drawMap);
+}
+
+</script>

@@ -48,7 +48,7 @@ function doGet(e) {
  * <?!= include('style'); ?>
  */
 function include(filename) {
-  var allowedFiles = ['style', 'map-style', 'script_algorithm'];
+  var allowedFiles = ['style', 'map-style', 'script_algorithm', 'map-geo-script', 'map-render-script', 'map-routing-script', 'map-ui-script', 'map-script', 'briefing3d-script'];
   filename = String(filename || '').trim();
 
   if (allowedFiles.indexOf(filename) === -1) {

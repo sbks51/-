@@ -120,7 +120,7 @@ GitHub Actionsで、`Code.js`、`appsscript.json`、HTMLファイルが `main` �
 ### 初回のみ必要な設定
 
 1. GASプロジェクトの「Apps Script API」を有効にします。
-2. GASへアクセスできるGoogleアカウントで `clasp login` し、ホームフォルダーの `.clasprc.json` を取得します。
+2. スクリプト所有者と同じドメインに属し、対象プロジェクトのデプロイ権限を持つGoogleアカウントで `clasp login` し、ホームフォルダーの `.clasprc.json` を取得します。今回、別ドメインの認証ではソースpushは成功しても、既存公開デプロイの更新がGASに拒否されることを確認しました。
 3. GitHubリポジトリの **Settings → Secrets and variables → Actions** で、次のリポジトリシークレットを登録します。
    - `CLASPRC_JSON`: `.clasprc.json` の全内容
    - `CLASP_JSON`: 次の形式のJSON。Script IDはGASエディタの「プロジェクトの設定」で確認します。

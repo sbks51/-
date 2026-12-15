@@ -494,6 +494,15 @@ function fetchRouteAttempt(radius, attemptIndex, generation) {
       'ノード・未取得 ' + Number(res.elevationUnavailableNodeCount || 0) + 'ノード';
     setStatus('ルートを取得しました。道路区間 ' + graphEdges.length +
       '本（取得幅：左右' + radius + 'm）。' + elevationSummary, 'success');
+
+    // 3Dブリーフィングはルート確定後に自動再生する。失敗時も2D地図は維持する。
+    if (typeof window.start3DBriefing === 'function') {
+      window.setTimeout(function() {
+        if (generation === routeGeneration && optPathNodes && optPathNodes.length > 1) {
+          window.start3DBriefing();
+        }
+      }, 450);
+    }
   }
 
   if (routeDataCache.has(cacheKey)) {

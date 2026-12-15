@@ -587,12 +587,38 @@ function fitRouteToMap() {
   var compact = window.matchMedia
     ? window.matchMedia('(max-width: 760px)').matches
     : width <= 760;
-  var topPadding = compact
-    ? Math.min(250, Math.max(190, Math.round(height * 0.26)))
-    : 100;
-  var bottomPadding = compact
-    ? Math.min(280, Math.max(170, Math.round(height * 0.33)))
-    : 36;
+  var wrapperRect = wrapper.getBoundingClientRect();
+  var topPadding = 16;
+  var bottomPadding = 16;
+
+  function includeOverlayPadding(element, edge) {
+    if (!element || element.hidden) return;
+    var style = window.getComputedStyle ? window.getComputedStyle(element) : null;
+    if (style && (style.display === 'none' || style.visibility === 'hidden')) return;
+    var rect = element.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+
+    var padding = edge === 'bottom'
+      ? wrapperRect.bottom - rect.top + 16
+      : rect.bottom - wrapperRect.top + 16;
+    if (!isFinite(padding) || padding <= 0) return;
+    if (edge === 'bottom') bottomPadding = Math.max(bottomPadding, padding);
+    else topPadding = Math.max(topPadding, padding);
+  }
+
+  includeOverlayPadding(
+    document.querySelector('.destination-search-control'),
+    'top'
+  );
+  includeOverlayPadding(
+    document.querySelector('.map-top-controls'),
+    compact ? 'bottom' : 'top'
+  );
+  includeOverlayPadding(
+    document.querySelector('.map-overlay-legend'),
+    'bottom'
+  );
+
   var verticalBudget = Math.max(80, height - 96);
   if (topPadding + bottomPadding > verticalBudget) {
     var paddingScale = verticalBudget / (topPadding + bottomPadding);
@@ -721,13 +747,13 @@ function fetchRouteAttempt(radius, attemptIndex, generation) {
 
     routeLoading = false;
     updateSimulation();
-    fitRouteToMap();
-    setBottomSheetExpanded(false);
     updateEndpointUI();
     setStatus('ルートを表示しました。内容を確認して案内を開始できます。', 'success');
 
     var guidanceButton = document.getElementById('startGuidanceBtn');
     if (guidanceButton) guidanceButton.hidden = false;
+    setBottomSheetExpanded(false);
+    fitRouteToMap();
     // Show the completed 2D route first, then ask whether to begin 3D guidance.
     window.setTimeout(function() {
       if (generation === routeGeneration && optPathNodes && optPathNodes.length > 1) {

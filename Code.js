@@ -30,7 +30,7 @@ function doGet(e) {
   }
 
   var title = page === 'map-PC' || page === 'map-mobile'
-    ? 'OSM道路網・地形連携ルートシミュレーター'
+    ? '自転車ルートナビ'
     : '重み付き最短経路問題 シミュレーター';
 
   var template = HtmlService.createTemplateFromFile(page);

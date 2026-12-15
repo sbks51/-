@@ -84,7 +84,7 @@ function serverSearchPlace(query) {
 
     // Cache successful searches for six hours to speed up repeat destinations and
     // avoid unnecessary requests to the public Nominatim service.
-    var normalizedQuery = query.replace(/\\s+/g, ' ').toLowerCase();
+    var normalizedQuery = query.replace(/\s+/g, ' ').toLowerCase();
     var placeCacheKey = 'place_search_v1_' + Utilities.base64EncodeWebSafe(
       Utilities.computeDigest(
         Utilities.DigestAlgorithm.SHA_256,

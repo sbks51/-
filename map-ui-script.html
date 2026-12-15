@@ -31,6 +31,67 @@ function findNearestNode(lat, lng) {
   return bestId;
 }
 
+var guidancePrompt = null;
+
+function dismissGuidancePrompt() {
+  if (guidancePrompt && guidancePrompt.parentNode) guidancePrompt.parentNode.removeChild(guidancePrompt);
+  guidancePrompt = null;
+}
+
+function startRouteGuidance() {
+  dismissGuidancePrompt();
+  if (optPathNodes && optPathNodes.length > 1 && typeof window.start3DBriefing === 'function') {
+    window.start3DBriefing();
+  } else {
+    setStatus('先に目的地を検索して、ルートを表示してください。', 'error');
+  }
+}
+
+function showGuidancePrompt(generation) {
+  dismissGuidancePrompt();
+  var backdrop = document.createElement('div');
+  backdrop.className = 'guidance-prompt-backdrop';
+  backdrop.setAttribute('role', 'dialog');
+  backdrop.setAttribute('aria-modal', 'true');
+  backdrop.setAttribute('aria-labelledby', 'guidancePromptTitle');
+
+  var card = document.createElement('div');
+  card.className = 'guidance-prompt-card';
+  var title = document.createElement('h2');
+  title.id = 'guidancePromptTitle';
+  title.className = 'guidance-prompt-title';
+  title.textContent = 'ルートができました';
+  var description = document.createElement('p');
+  description.className = 'guidance-prompt-description';
+  description.textContent = '地図にルートを表示しました。3D案内を開始しますか？';
+  var actions = document.createElement('div');
+  actions.className = 'guidance-prompt-actions';
+  var later = document.createElement('button');
+  later.type = 'button';
+  later.className = 'guidance-later-button';
+  later.textContent = '地図で確認する';
+  var begin = document.createElement('button');
+  begin.type = 'button';
+  begin.className = 'guidance-start-button';
+  begin.textContent = '案内を開始';
+  later.addEventListener('click', function() {
+    dismissGuidancePrompt();
+    setStatus('ルートを地図に表示中です。「3D案内を開始」から案内を始められます。', 'success');
+  });
+  begin.addEventListener('click', function() {
+    dismissGuidancePrompt();
+    if (generation === routeGeneration) startRouteGuidance();
+  });
+  actions.appendChild(later);
+  actions.appendChild(begin);
+  card.appendChild(title);
+  card.appendChild(description);
+  card.appendChild(actions);
+  backdrop.appendChild(card);
+  document.body.appendChild(backdrop);
+  guidancePrompt = backdrop;
+}
+
 function updateEndpointUI() {
   document.getElementById('startPointText').textContent = startPoint
     ? startPoint.lat.toFixed(5) + ', ' + startPoint.lng.toFixed(5)
@@ -45,6 +106,9 @@ function updateEndpointUI() {
 }
 
 function clearRouteData() {
+  dismissGuidancePrompt();
+  var guidanceButton = document.getElementById('startGuidanceBtn');
+  if (guidanceButton) guidanceButton.hidden = true;
   // Invalidate any visible 3D preview as soon as its source route is cleared.
   if (typeof window.stop3DBriefing === 'function') window.stop3DBriefing();
   graphNodes = {};
@@ -278,7 +342,28 @@ function searchPlace() {
         centerLng = res.lon;
         zoom = 16;
         drawMap();
-        setStatus('「' + res.name + '」周辺へ移動しました。出発地または目的地を選んでください。', 'success');
+        document.getElementById('placeInput').value = res.name || q;
+        var destination = { lat: Number(res.lat), lng: Number(res.lon) };
+        if (startPoint) {
+          setEndpoint('goal', destination);
+          setStatus('目的地を設定しました。ルートを計算しています...', '');
+        } else {
+          goalPoint = destination;
+          clickMode = 'start';
+          routeGeneration++;
+          routeLoading = false;
+          clearRouteData();
+          updateEndpointUI();
+          drawMap();
+          setStatus('目的地を設定しました。現在地を出発地として取得しています...', '');
+          locateCurrentPosition(function(success) {
+            if (!success && !startPoint) {
+              clickMode = 'start';
+              updateEndpointUI();
+              setStatus('目的地を設定しました。地図で出発地を選ぶか、現在地を再取得してください。', 'error');
+            }
+          });
+        }
       } else {
         setStatus(res ? res.error : '検索に失敗しました。', 'error');
       }
@@ -498,14 +583,14 @@ function fetchRouteAttempt(radius, attemptIndex, generation) {
     setStatus('ルートを取得しました。道路区間 ' + graphEdges.length +
       '本（取得幅：左右' + radius + 'm）。' + elevationSummary, 'success');
 
-    // 3Dブリーフィングはルート確定後に自動再生する。失敗時も2D地図は維持する。
-    if (typeof window.start3DBriefing === 'function') {
-      window.setTimeout(function() {
-        if (generation === routeGeneration && optPathNodes && optPathNodes.length > 1) {
-          window.start3DBriefing();
-        }
-      }, 450);
-    }
+    var guidanceButton = document.getElementById('startGuidanceBtn');
+    if (guidanceButton) guidanceButton.hidden = false;
+    // Show the completed 2D route first, then ask whether to begin 3D guidance.
+    window.setTimeout(function() {
+      if (generation === routeGeneration && optPathNodes && optPathNodes.length > 1) {
+        showGuidancePrompt(generation);
+      }
+    }, 700);
   }
 
   if (routeDataCache.has(cacheKey)) {
@@ -775,6 +860,8 @@ function initMapUI() {
     setStatus('地図上で目的地をクリックしてください。', '');
   });
   document.getElementById('resetRouteBtn').addEventListener('click', resetEndpoints);
+  var guidanceButton = document.getElementById('startGuidanceBtn');
+  if (guidanceButton) guidanceButton.addEventListener('click', startRouteGuidance);
 
   document.getElementById('tileOsmBtn').addEventListener('click', function() {
     setBaseMapStyle('osm');

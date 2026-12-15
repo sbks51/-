@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>OSM道路網・地形連携 モチベーション経路シミュレーター（PC）</title>
+  <title>自転車ルートナビ</title>
   <!-- PC版画面。地図ロジックとスタイルは共通ファイルを参照。 -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.2/dist/maplibre-gl.css" onerror="this.onerror=null;this.href='https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css';">
   <?!= include('map-style'); ?>
@@ -16,8 +16,8 @@
       <span class="sheet-handle-label">上にスワイプして操作項目を表示</span>
     </button>
     <div class="sidebar-header">
-      <h1>OSM実道路網・地形連携ルートシミュレーター</h1>
-      <p>OpenStreetMap + 標高データで6要素を自動抽出</p>
+      <h1>自転車ルートナビ</h1>
+      <p>目的地を検索して、走りやすいルートを案内</p>
     </div>
 
     <div class="sidebar-content" id="sidebarContent">
@@ -30,11 +30,6 @@
             <button type="button" id="tileGsiBtn">国土地理院地図</button>
           </div>
         </div>
-        <div class="search-row">
-          <input type="text" id="placeInput" placeholder="例: 渋谷駅、浜松駅、学校名" />
-          <button type="button" id="searchPlaceBtn">地図を移動</button>
-        </div>
-          <div id="placeResults" class="place-results" hidden></div>
         <div class="endpoint-card">
           <div class="endpoint-row"><span class="endpoint-dot start-dot">S</span><div><strong>出発地</strong><div id="startPointText" class="endpoint-value">未設定</div></div></div>
           <div class="endpoint-row"><span class="endpoint-dot goal-dot">G</span><div><strong>目的地</strong><div id="goalPointText" class="endpoint-value">未設定</div></div></div>
@@ -44,10 +39,7 @@
           <button type="button" id="modeGoal" class="btn-mode">目的地を選ぶ</button>
         </div>
         <button type="button" id="resetRouteBtn" class="btn-reset">2地点をリセット</button>
-        <div id="fetchStatus" class="status-text">
-          出発地を選んでください。地図をクリックすると指定できます。
-        </div>
-        <p class="help-text">地図をドラッグして移動、ホイールまたは＋－で拡大縮小できます。2地点を選ぶと道路データを自動取得します。</p>
+        <p class="help-text">地図をタップして出発地・目的地を設定できます。ルートの重み設定は下部パネルで変更できます。</p>
       </div>
 
       <div class="section-box">
@@ -90,7 +82,6 @@
           <div class="metric-card"><div class="m-label">道路区間の心理コスト</div><div class="m-val" id="resCost" style="color:#2563eb;">-</div></div>
         </div>
         <div id="routeCompareText" style="font-size:0.74rem; margin-top:6px; color:#475569;"></div>
-        <button type="button" id="startGuidanceBtn" class="btn-guidance" hidden>3D案内を開始</button>
       </div>
 
       <div class="section-box">
@@ -101,6 +92,15 @@
   </div>
 
   <div class="map-wrapper" id="mapWrapper">
+    <div class="destination-search-control" role="search" aria-label="目的地を検索">
+      <div class="search-row">
+        <input type="search" id="placeInput" placeholder="目的地・施設名を検索" enterkeyhint="search" autocomplete="off" aria-label="目的地・施設名を検索" />
+        <button type="button" id="searchPlaceBtn">検索</button>
+      </div>
+      <div id="placeResults" class="place-results" role="listbox" aria-label="目的地の検索候補" hidden></div>
+      <div id="fetchStatus" class="status-text" aria-live="polite">目的地を検索してください。</div>
+      <button type="button" id="startGuidanceBtn" class="btn-guidance" hidden>3D案内を開始</button>
+    </div>
     <div class="map-top-controls">
       <div class="zoom-controls">
         <button type="button" id="zoomInBtn" title="拡大">＋</button>

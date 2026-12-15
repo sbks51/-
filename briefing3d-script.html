@@ -335,6 +335,31 @@
     scene.add(trunk, canopy);
   }
 
+  function formatRouteDistance(meters) {
+    return meters >= 1000 ? (meters / 1000).toFixed(1) + ' km' : Math.round(meters) + ' m';
+  }
+
+  function updateBriefingMetrics(nodes, distanceMeters) {
+    if (!overlay) return;
+    var distanceEl = overlay.querySelector('[data-metric="distance"]');
+    var etaEl = overlay.querySelector('[data-metric="eta"]');
+    var ascentEl = overlay.querySelector('[data-metric="ascent"]');
+    if (distanceEl) distanceEl.textContent = formatRouteDistance(distanceMeters);
+    if (etaEl) etaEl.textContent = Math.max(1, Math.round(distanceMeters / 250)) + ' min';
+    if (ascentEl) {
+      var ascent = 0;
+      var knownSegments = 0;
+      for (var i = 1; i < nodes.length; i++) {
+        if (nodes[i - 1].ele == null || nodes[i].ele == null) continue;
+        ascent += Math.max(0, nodes[i].ele - nodes[i - 1].ele);
+        knownSegments++;
+      }
+      ascentEl.textContent = knownSegments >= Math.max(1, Math.ceil((nodes.length - 1) * 0.6))
+        ? '+' + Math.round(ascent) + ' m'
+        : '—';
+    }
+  }
+
   function buildScene() {
     if (typeof THREE === 'undefined') throw new Error('Three.jsを読み込めませんでした。');
     if (!Array.isArray(optPathNodes) || optPathNodes.length < 2) {
@@ -414,6 +439,7 @@
       return { x: p.x, y: p.y, z: p.z, distance: total ? cumulative[index] / total : index / (routePoints.length - 1) };
     });
     duration = Math.max(9, Math.min(24, total / 18));
+    updateBriefingMetrics(nodes, total);
     resize();
     updateCamera(0);
   }
@@ -437,13 +463,21 @@
       #routeBriefing .briefing-top { position:absolute; top:18px; left:20px; right:20px; display:flex; justify-content:space-between; gap:12px; pointer-events:none; }
       #routeBriefing .briefing-title { font-size:14px; letter-spacing:.12em; color:#c8d5e1; }
       #routeBriefing .briefing-note { font-size:12px; color:#c0cbd5; text-align:right; }
+      #routeBriefing .briefing-hud { position:absolute; top:58px; left:20px; width:min(420px,calc(100% - 40px)); padding:13px 15px; border:1px solid rgba(103,213,255,.3); border-radius:14px; background:rgba(7,19,32,.68); box-shadow:0 10px 32px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.08); backdrop-filter:blur(12px); box-sizing:border-box; }
+      #routeBriefing .briefing-hud-label { margin-bottom:9px; color:#7ddfff; font-size:10px; letter-spacing:.16em; }
+      #routeBriefing .briefing-metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+      #routeBriefing .briefing-metric { min-width:0; padding-right:8px; border-right:1px solid rgba(255,255,255,.12); }
+      #routeBriefing .briefing-metric:last-child { border-right:0; }
+      #routeBriefing .briefing-metric-label { color:#a9bac9; font-size:9px; letter-spacing:.08em; }
+      #routeBriefing .briefing-metric-value { margin-top:3px; color:#f2f8ff; font-size:17px; font-weight:700; font-variant-numeric:tabular-nums; }
+
       #routeBriefing .briefing-controls { position:absolute; left:50%; bottom:22px; transform:translateX(-50%); width:min(760px,calc(100% - 28px)); padding:14px 16px; border:1px solid rgba(255,255,255,.2); border-radius:16px; background:rgba(13,24,35,.78); backdrop-filter:blur(14px); box-sizing:border-box; }
       #routeBriefing .briefing-buttons { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
       #routeBriefing button, #routeBriefing select { border:1px solid rgba(255,255,255,.22); border-radius:9px; padding:9px 13px; color:#f4f7fa; background:#263747; cursor:pointer; }
       #routeBriefing button.primary { background:#1769d2; }
       #routeBriefing input[type=range] { width:100%; margin:12px 0 7px; accent-color:#70b5ff; }
       #routeBriefing .briefing-footer { display:flex; justify-content:space-between; gap:10px; color:#c0cbd5; font-size:11px; }
-      @media(max-width:600px) { #routeBriefing .briefing-top { top:12px; left:12px; right:12px; } #routeBriefing .briefing-note { max-width:48%; } #routeBriefing .briefing-controls { bottom:12px; padding:11px; } #routeBriefing button { padding:9px 10px; } }
+      @media(max-width:600px) { #routeBriefing .briefing-top { top:12px; left:12px; right:12px; } #routeBriefing .briefing-note { max-width:48%; } #routeBriefing .briefing-hud { top:52px; left:12px; width:min(370px,calc(100% - 24px)); padding:11px 12px; } #routeBriefing .briefing-metric-value { font-size:15px; } #routeBriefing .briefing-controls { bottom:12px; padding:11px; } #routeBriefing button { padding:9px 10px; } }
     `;
     document.head.appendChild(briefingStyle);
     overlay = element('div');
@@ -452,6 +486,18 @@
     var top = element('div', 'briefing-top');
     top.appendChild(element('div', 'briefing-title', 'ROUTE BRIEFING / 3D PREVIEW'));
     top.appendChild(element('div', 'briefing-note', '自動生成の街並みモデル — 実際の建物形状ではありません'));
+    var hud = element('div', 'briefing-hud');
+    hud.appendChild(element('div', 'briefing-hud-label', 'MISSION DATA / ROUTE OVERVIEW'));
+    var metrics = element('div', 'briefing-metrics');
+    [['DISTANCE', 'distance'], ['EST. RIDE', 'eta'], ['CLIMB', 'ascent']].forEach(function(item) {
+      var metric = element('div', 'briefing-metric');
+      metric.appendChild(element('div', 'briefing-metric-label', item[0]));
+      var value = element('div', 'briefing-metric-value', '—');
+      value.dataset.metric = item[1];
+      metric.appendChild(value);
+      metrics.appendChild(metric);
+    });
+    hud.appendChild(metrics);
     var controls = element('div', 'briefing-controls');
     var buttons = element('div', 'briefing-buttons');
     var play = element('button', 'primary', '一時停止');
@@ -474,7 +520,7 @@
     footer.appendChild(element('span', '', '出発地 → 目的地'));
     footer.appendChild(element('span', '', 'カメラ移動速度'));
     controls.appendChild(buttons); controls.appendChild(seek); controls.appendChild(footer);
-    overlay.appendChild(stage); overlay.appendChild(top); overlay.appendChild(controls);
+    overlay.appendChild(stage); overlay.appendChild(top); overlay.appendChild(hud); overlay.appendChild(controls);
     document.body.appendChild(overlay);
 
     play.addEventListener('click', function () {

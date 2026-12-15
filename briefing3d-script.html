@@ -16,7 +16,7 @@
   var playing = false;
   var elapsed = 0;
   var lastFrame = 0;
-  var speed = 1.5;
+  var speed = 2.4;
   var duration = 22;
   var disposed = false;
   var briefingStyle = null;
@@ -198,7 +198,7 @@
   function frame(now) {
     if (disposed || !renderer) return;
     if (!lastFrame) lastFrame = now;
-    var delta = Math.min(0.05, (now - lastFrame) / 1000);
+    var delta = Math.min(0.15, (now - lastFrame) / 1000);
     lastFrame = now;
 
     if (playing) {
@@ -221,27 +221,118 @@
   }
 
   function addSchematicBlocks(points) {
-    // Placeholder massing only. Replace with actual PLATEAU/OSM footprints in a later phase.
-    var material = new THREE.MeshStandardMaterial({ color: 0x9ba9b7, roughness: 0.92 });
-    var count = Math.min(70, Math.max(18, points.length * 3));
-    for (var i = 0; i < count; i++) {
-      var t = (i + 0.37) / count;
+    // Procedural streetscape: varied building massing, roof caps, facade windows, and trees.
+    var maxBuildings = Math.min(130, Math.max(36, points.length * 5));
+    var bodyGeo = new THREE.BoxGeometry(1, 1, 1);
+    var roofGeo = new THREE.BoxGeometry(1, 1, 1);
+    var windowGeo = new THREE.BoxGeometry(1, 1, 1);
+    var bodyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.86 });
+    var roofMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
+    var windowMat = new THREE.MeshStandardMaterial({
+      color: 0xd8e7ee, emissive: 0x263c4a, emissiveIntensity: 0.18, roughness: 0.35
+    });
+    var bodies = new THREE.InstancedMesh(bodyGeo, bodyMat, maxBuildings);
+    var roofs = new THREE.InstancedMesh(roofGeo, roofMat, maxBuildings);
+    var windows = new THREE.InstancedMesh(windowGeo, windowMat, maxBuildings * 16);
+    var matrix = new THREE.Matrix4();
+    var position = new THREE.Vector3();
+    var rotation = new THREE.Quaternion();
+    var scale = new THREE.Vector3();
+    var up = new THREE.Vector3(0, 1, 0);
+    var bodyColors = [0xd7dfe4, 0xc8d3dc, 0xe4ddd1, 0xcbd8d0, 0xd6d2df, 0xe5e3dc];
+    var roofColors = [0x657482, 0x7c7068, 0x667b78, 0x777889];
+    var windowIndex = 0;
+
+    function setInstance(mesh, index, x, y, z, sx, sy, sz, yaw) {
+      position.set(x, y, z);
+      rotation.setFromAxisAngle(up, yaw);
+      scale.set(sx, sy, sz);
+      matrix.compose(position, rotation, scale);
+      mesh.setMatrixAt(index, matrix);
+    }
+
+    function localToWorld(x, z, lx, lz, yaw) {
+      return {
+        x: x + lx * Math.cos(yaw) + lz * Math.sin(yaw),
+        z: z - lx * Math.sin(yaw) + lz * Math.cos(yaw)
+      };
+    }
+
+    for (var i = 0; i < maxBuildings; i++) {
+      var t = (i + 0.5) / maxBuildings;
       var p = interpolatePath(points, t);
-      var next = interpolatePath(points, Math.min(1, t + 0.015));
-      var dx = next.x - p.x;
-      var dz = next.z - p.z;
-      var len = Math.max(1, Math.sqrt(dx * dx + dz * dz));
-      var side = (i % 2 === 0 ? 1 : -1);
-      var offset = 17 + (i % 4) * 8;
+      var ahead = interpolatePath(points, Math.min(1, t + 0.02));
+      var dx = ahead.x - p.x;
+      var dz = ahead.z - p.z;
+      var len = Math.max(1, Math.hypot(dx, dz));
+      var side = i % 2 === 0 ? 1 : -1;
+      var offset = 18 + (i % 6) * 8;
       var x = p.x + (-dz / len) * offset * side;
       var z = p.z + (dx / len) * offset * side;
-      var w = 7 + (i % 3) * 3;
-      var d = 8 + (i % 4) * 3;
-      var h = 5 + (i % 6) * 3;
-      var box = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
-      box.position.set(x, h / 2, z);
-      scene.add(box);
+      var yaw = Math.atan2(dx, dz);
+      var width = 8 + (i * 7 % 8);
+      var depth = 9 + (i * 11 % 13);
+      var height = 6 + (i * 13 % 21);
+      var floors = Math.max(1, Math.floor(height / 3.2));
+
+      setInstance(bodies, i, x, height / 2, z, width, height, depth, yaw);
+      bodies.setColorAt(i, new THREE.Color(bodyColors[i % bodyColors.length]));
+      setInstance(roofs, i, x, height + 0.35, z, width + 1.2, 0.7, depth + 1.2, yaw);
+      roofs.setColorAt(i, new THREE.Color(roofColors[i % roofColors.length]));
+
+      // Put a small grid of windows on the facade facing the route.
+      var localX = side * (width / 2 + 0.07);
+      var columns = Math.max(2, Math.min(4, Math.floor(depth / 4)));
+      for (var floor = 0; floor < floors; floor++) {
+        for (var col = 0; col < columns; col++) {
+          if (windowIndex >= windows.count) break;
+          var localZ = (col - (columns - 1) / 2) * (depth / (columns + 0.4));
+          var facade = localToWorld(x, z, localX, localZ, yaw);
+          setInstance(windows, windowIndex, facade.x, 1.6 + floor * 3.1, facade.z, 0.12, 1.15, 1.35, yaw);
+          windowIndex++;
+        }
+      }
     }
+    windows.count = windowIndex;
+    bodies.instanceMatrix.needsUpdate = true;
+    roofs.instanceMatrix.needsUpdate = true;
+    windows.instanceMatrix.needsUpdate = true;
+    if (bodies.instanceColor) bodies.instanceColor.needsUpdate = true;
+    if (roofs.instanceColor) roofs.instanceColor.needsUpdate = true;
+    scene.add(bodies, roofs, windows);
+
+    // Low polygon trees add scale and color without a large draw-call cost.
+    var treeCount = Math.min(42, Math.max(16, Math.floor(points.length * 1.5)));
+    var trunk = new THREE.InstancedMesh(
+      new THREE.CylinderGeometry(0.45, 0.7, 5, 6),
+      new THREE.MeshStandardMaterial({ color: 0x806b59, roughness: 1 }),
+      treeCount
+    );
+    var canopy = new THREE.InstancedMesh(
+      new THREE.IcosahedronGeometry(1, 1),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 }),
+      treeCount
+    );
+    for (var ti = 0; ti < treeCount; ti++) {
+      var treeT = (ti + 0.35) / treeCount;
+      var treePoint = interpolatePath(points, treeT);
+      var treeAhead = interpolatePath(points, Math.min(1, treeT + 0.02));
+      var tdx = treeAhead.x - treePoint.x;
+      var tdz = treeAhead.z - treePoint.z;
+      var tlen = Math.max(1, Math.hypot(tdx, tdz));
+      var treeSide = ti % 2 === 0 ? 1 : -1;
+      var treeOffset = 13 + (ti % 3) * 5;
+      var tx = treePoint.x + (-tdz / tlen) * treeOffset * treeSide;
+      var tz = treePoint.z + (tdx / tlen) * treeOffset * treeSide;
+      var treeSize = 3.2 + (ti % 4) * 0.65;
+      setInstance(trunk, ti, tx, 2.5, tz, 1, 1, 1, 0);
+      setInstance(canopy, ti, tx, 6.2 + treeSize * 0.25, tz, treeSize, treeSize * 1.15, treeSize, 0);
+      canopy.setColorAt(ti, new THREE.Color([0x648a70, 0x78966d, 0x557e69, 0x8a9b6e][ti % 4]));
+    }
+    trunk.instanceMatrix.needsUpdate = true;
+    canopy.instanceMatrix.needsUpdate = true;
+    if (canopy.instanceColor) canopy.instanceColor.needsUpdate = true;
+    scene.add(trunk, canopy);
   }
 
   function buildScene() {
@@ -322,7 +413,7 @@
     cameraPath = routePoints.map(function (p, index) {
       return { x: p.x, y: p.y, z: p.z, distance: total ? cumulative[index] / total : index / (routePoints.length - 1) };
     });
-    duration = Math.max(16, Math.min(36, total / 12));
+    duration = Math.max(9, Math.min(24, total / 18));
     resize();
     updateCamera(0);
   }
@@ -360,7 +451,7 @@
     var stage = element('div', 'briefing-stage');
     var top = element('div', 'briefing-top');
     top.appendChild(element('div', 'briefing-title', 'ROUTE BRIEFING / 3D PREVIEW'));
-    top.appendChild(element('div', 'briefing-note', '簡易3D試作 — 建物は仮配置モデルです'));
+    top.appendChild(element('div', 'briefing-note', '自動生成の街並みモデル — 実際の建物形状ではありません'));
     var controls = element('div', 'briefing-controls');
     var buttons = element('div', 'briefing-buttons');
     var play = element('button', 'primary', '一時停止');
@@ -370,7 +461,7 @@
     var overview = element('button', '', '俯瞰');
     overview.dataset.action = 'overview';
     var speedSelect = element('select');
-    speedSelect.innerHTML = '<option value="0.5">0.5×</option><option value="1">1.0×</option><option value="1.5" selected>1.5×</option><option value="2">2.0×</option>';
+    speedSelect.innerHTML = '<option value="1">1.0×</option><option value="1.5">1.5×</option><option value="2.4" selected>2.4×</option><option value="3.5">3.5×</option>';
     speedSelect.setAttribute('aria-label', 'カメラ速度');
     var exit = element('button', '', '2D地図へ戻る');
     exit.dataset.action = 'exit';
@@ -399,7 +490,7 @@
       setOverviewCamera();
     });
     exit.addEventListener('click', closeBriefing);
-    speedSelect.addEventListener('change', function () { speed = Number(speedSelect.value) || 1.5; });
+    speedSelect.addEventListener('change', function () { speed = Number(speedSelect.value) || 2.4; });
     seek.addEventListener('input', function () {
       elapsed = Number(seek.value) / 1000 * duration;
       playing = false; play.textContent = '再生'; updateCamera(elapsed / duration);
@@ -414,7 +505,7 @@
     playing = false;
     elapsed = 0;
     lastFrame = 0;
-    speed = 1.5;
+    speed = 2.4;
     try {
       createOverlay();
       buildScene();

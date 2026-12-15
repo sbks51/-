@@ -204,6 +204,7 @@
     var delta = Math.min(0.15, (now - lastFrame) / 1000);
     lastFrame = now;
 
+    var shouldUpdateCamera = playing;
     if (playing) {
       elapsed += delta * speed;
       if (elapsed >= duration) {
@@ -216,7 +217,7 @@
       }
     }
     var progress = duration > 0 ? Math.max(0, Math.min(1, elapsed / duration)) : 0;
-    updateCamera(progress);
+    if (shouldUpdateCamera) updateCamera(progress);
     if (routeTracer && cameraPath.length) {
       var tracePoint = interpolatePath(cameraPath, progress);
       routeTracer.position.set(tracePoint.x, tracePoint.y + 2.4, tracePoint.z);

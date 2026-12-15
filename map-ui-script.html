@@ -83,7 +83,11 @@ function showGuidancePrompt(generation) {
   title.textContent = 'ルートができました';
   var description = document.createElement('p');
   description.className = 'guidance-prompt-description';
-  description.textContent = '地図にルートを表示しました。3D案内を開始しますか？';
+  var distanceElement = document.getElementById('resDist');
+  var distanceText = distanceElement ? distanceElement.textContent : '';
+  description.textContent = distanceText && distanceText !== '- m' && distanceText !== '経路なし'
+    ? 'ルート距離は ' + distanceText + ' です。3D案内を開始しますか？'
+    : '地図にルートを表示しました。3D案内を開始しますか？';
   var actions = document.createElement('div');
   actions.className = 'guidance-prompt-actions';
   var later = document.createElement('button');
@@ -720,11 +724,7 @@ function fetchRouteAttempt(radius, attemptIndex, generation) {
     fitRouteToMap();
     setBottomSheetExpanded(false);
     updateEndpointUI();
-    var elevationSummary = '標高取得 ' + Number(res.elevationSampleCount || 0) +
-      '地点・補間 ' + Number(res.elevationInterpolatedNodeCount || 0) +
-      'ノード・未取得 ' + Number(res.elevationUnavailableNodeCount || 0) + 'ノード';
-    setStatus('ルートを取得しました。道路区間 ' + graphEdges.length +
-      '本（取得幅：左右' + radius + 'm）。' + elevationSummary, 'success');
+    setStatus('ルートを表示しました。内容を確認して案内を開始できます。', 'success');
 
     var guidanceButton = document.getElementById('startGuidanceBtn');
     if (guidanceButton) guidanceButton.hidden = false;

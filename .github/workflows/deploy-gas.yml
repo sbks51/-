@@ -1,0 +1,62 @@
+name: Deploy GAS web app
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "Code.js"
+      - "appsscript.json"
+      - "*.html"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gas-production-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Check required GitHub Actions secrets
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+          CLASP_JSON: ${{ secrets.CLASP_JSON }}
+        run: |
+          test -n "$CLASPRC_JSON" || { echo "::error::Add the CLASPRC_JSON Actions secret."; exit 1; }
+          test -n "$CLASP_JSON" || { echo "::error::Add the CLASP_JSON Actions secret."; exit 1; }
+
+      - name: Install clasp
+        run: npm install --global @google/clasp@3.4.1
+
+      - name: Configure clasp
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+          CLASP_JSON: ${{ secrets.CLASP_JSON }}
+        run: |
+          printf '%s' "$CLASPRC_JSON" > "$HOME/.clasprc.json"
+          printf '%s' "$CLASP_JSON" > "$GITHUB_WORKSPACE/.clasp.json"
+          chmod 600 "$HOME/.clasprc.json" "$GITHUB_WORKSPACE/.clasp.json"
+          node -e "const fs=require('fs'); const p=JSON.parse(fs.readFileSync('.clasp.json','utf8')); if (!p.scriptId) throw new Error('CLASP_JSON must contain scriptId'); JSON.parse(fs.readFileSync(process.env.HOME+'/.clasprc.json','utf8'));"
+
+      - name: Show GAS files selected for upload
+        run: clasp status
+
+      - name: Push source and update the existing web app deployment
+        env:
+          CLASP_DEPLOYMENT_ID: "AKfycbxvdx3Zs5_sobGyEOiG4fHauLduf9vig6K6KtCi7-r3fTjOX_T5RHK2xPQsV_SO_qk"
+          GITHUB_SHA: ${{ github.sha }}
+        run: |
+          clasp push --force
+          clasp update-deployment "$CLASP_DEPLOYMENT_ID" --description "GitHub Actions ${GITHUB_SHA:0:7}"

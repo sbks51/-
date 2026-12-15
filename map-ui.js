@@ -30,6 +30,26 @@ function findNearestNode(lat, lng) {
   return bestId;
 }
 
+function hasDirectedRoute(startId, goalId) {
+  if (!graphNodes[startId] || !graphNodes[goalId]) return false;
+  var queue = [startId];
+  var visited = Object.create(null);
+  visited[startId] = true;
+
+  for (var head = 0; head < queue.length; head++) {
+    var currentId = queue[head];
+    if (currentId === goalId) return true;
+    var adjacent = graphNodes[currentId].adj;
+    for (var i = 0; i < adjacent.length; i++) {
+      var nextId = adjacent[i].to;
+      if (visited[nextId]) continue;
+      visited[nextId] = true;
+      queue.push(nextId);
+    }
+  }
+  return false;
+}
+
 var guidancePrompt = null;
 
 function dismissGuidancePrompt() {
@@ -498,6 +518,7 @@ function buildGraph(res) {
     if (!direction.forward && !direction.backward) continue;
 
     var roadName = tags.name || ('道路 (' + (tags.highway || '一般道') + ')');
+    var factors = evaluateOsmTags(tags);
     for (var k = 0; k < way.nodes.length - 1; k++) {
       var uId = way.nodes[k];
       var vId = way.nodes[k + 1];
@@ -506,7 +527,6 @@ function buildGraph(res) {
       if (!u || !v) continue;
 
       var dist = Math.max(1, haversine(u.lat, u.lng, v.lat, v.lng));
-      var factors = evaluateOsmTags(tags);
       var elevationAvailable = u.ele !== null && v.ele !== null &&
         isFinite(u.ele) && isFinite(v.ele);
       var eleDiff = elevationAvailable ? v.ele - u.ele : null;
@@ -598,8 +618,7 @@ function fetchRouteAttempt(radius, attemptIndex, generation) {
       return;
     }
 
-    var test = runDijkstra(startNodeId, goalNodeId, function(edge) { return edge.dist; });
-    if (!isFinite(test.totalCost) || test.pathNodes.length === 0) {
+    if (!hasDirectedRoute(startNodeId, goalNodeId)) {
       tryNext('道路網がつながっていないため、取得範囲を広げます。');
       return;
     }

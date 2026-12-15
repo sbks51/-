@@ -64,6 +64,24 @@
     scene.add(mesh);
   }
 
+  function addContextRoadNetwork() {
+    var positions = [];
+    graphEdges.forEach(function (edge) {
+      var a = graphNodes[edge.from];
+      var b = graphNodes[edge.to];
+      if (!a || !b || !a.__briefingPoint || !b.__briefingPoint) return;
+      positions.push(
+        a.__briefingPoint.x, 0.12, a.__briefingPoint.z,
+        b.__briefingPoint.x, 0.12, b.__briefingPoint.z
+      );
+    });
+    if (!positions.length) return;
+    var geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    var material = new THREE.LineBasicMaterial({ color: 0xb7c1c9, transparent: true, opacity: 0.9 });
+    scene.add(new THREE.LineSegments(geometry, material));
+  }
+
   function disposeScene() {
     if (!scene) return;
     scene.traverse(function (obj) {
@@ -229,12 +247,7 @@
       var p = project(node.lat, node.lng, originLat, originLng);
       node.__briefingPoint = { x: p.x, z: p.z };
     });
-    graphEdges.forEach(function (edge) {
-      var a = graphNodes[edge.u] || graphNodes[edge.from];
-      var b = graphNodes[edge.v] || graphNodes[edge.to];
-      if (!a || !b || !a.__briefingPoint || !b.__briefingPoint) return;
-      makeRoad(a.__briefingPoint, b.__briefingPoint, 3.2, 0xb7c1c9, 0.15);
-    });
+    addContextRoadNetwork();
 
     var routeVectors = routePoints.map(function (p) { return new THREE.Vector3(p.x, p.y + 0.9, p.z); });
     addLine(routeVectors, 0x1769d2, 4);

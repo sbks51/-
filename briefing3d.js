@@ -18,6 +18,10 @@
   var speed = 1.5;
   var duration = 22;
   var disposed = false;
+  var briefingStyle = null;
+  var routeCenter = { x: 0, z: 0 };
+  var routeExtent = 100;
+  var resizeHandler = resize;
 
   function element(tag, className, text) {
     var node = document.createElement(tag);
@@ -26,12 +30,15 @@
     return node;
   }
 
+  // Local equirectangular projection in metres. The fixed origin latitude
+  // keeps the scale consistent across the route corridor.
   function project(lat, lng, originLat, originLng) {
-    var mLat = 110540;
-    var mLng = 111320 * Math.cos(originLat * Math.PI / 180);
+    var radius = 6378137;
+    var rad = Math.PI / 180;
+    var originPhi = originLat * rad;
     return {
-      x: (lng - originLng) * mLng,
-      z: -(lat - originLat) * mLat
+      x: radius * Math.cos(originPhi) * (lng - originLng) * rad,
+      z: -radius * (lat - originLat) * rad
     };
   }
 
@@ -64,15 +71,17 @@
     scene.add(mesh);
   }
 
-  function addContextRoadNetwork() {
+  function addContextRoadNetwork(originLat, originLng) {
     var positions = [];
     graphEdges.forEach(function (edge) {
       var a = graphNodes[edge.from];
       var b = graphNodes[edge.to];
-      if (!a || !b || !a.__briefingPoint || !b.__briefingPoint) return;
+      if (!a || !b) return;
+      var pointA = project(a.lat, a.lng, originLat, originLng);
+      var pointB = project(b.lat, b.lng, originLat, originLng);
       positions.push(
-        a.__briefingPoint.x, 0.12, a.__briefingPoint.z,
-        b.__briefingPoint.x, 0.12, b.__briefingPoint.z
+        pointA.x, 0.12, pointA.z,
+        pointB.x, 0.12, pointB.z
       );
     });
     if (!positions.length) return;
@@ -109,19 +118,40 @@
     camera = null;
     if (overlay && overlay.parentNode) overlay.parentNode.removeChild(overlay);
     overlay = null;
+    if (briefingStyle && briefingStyle.parentNode) briefingStyle.parentNode.removeChild(briefingStyle);
+    briefingStyle = null;
+    window.removeEventListener('resize', resizeHandler);
   }
 
+  // Interpolate by cumulative travelled distance, not by node index.
+  // This keeps camera motion spatially uniform when OSM segments vary in length.
   function interpolatePath(path, t) {
-    var scaled = Math.max(0, Math.min(1, t)) * (path.length - 1);
-    var index = Math.min(path.length - 2, Math.floor(scaled));
-    var f = scaled - index;
-    var a = path[index];
-    var b = path[index + 1];
+    if (!path.length) return new THREE.Vector3();
+    if (path.length === 1) return new THREE.Vector3(path[0].x, path[0].y, path[0].z);
+    var target = Math.max(0, Math.min(1, t));
+    var low = 0;
+    var high = path.length - 1;
+    while (low < high - 1) {
+      var mid = Math.floor((low + high) / 2);
+      if (path[mid].distance < target) low = mid;
+      else high = mid;
+    }
+    var a = path[low];
+    var b = path[high];
+    var span = b.distance - a.distance;
+    var f = span > 0 ? (target - a.distance) / span : 0;
     return new THREE.Vector3(
       a.x + (b.x - a.x) * f,
       a.y + (b.y - a.y) * f,
       a.z + (b.z - a.z) * f
     );
+  }
+
+  function setOverviewCamera() {
+    var height = Math.max(100, routeExtent * 0.72);
+    var offset = Math.max(130, routeExtent * 0.95);
+    camera.position.set(routeCenter.x, height, routeCenter.z + offset);
+    camera.lookAt(routeCenter.x, 0, routeCenter.z);
   }
 
   function updateCamera(progress) {
@@ -131,12 +161,24 @@
     var look;
     if (t < 0.12) {
       var p = t / 0.12;
-      pos = new THREE.Vector3(0, 180 - p * 90, 220 - p * 100);
+      var openingHeight = Math.max(140, routeExtent * 0.85);
+      var openingOffset = Math.max(180, routeExtent * 1.05);
+      pos = new THREE.Vector3(
+        routeCenter.x,
+        openingHeight - p * openingHeight * 0.42,
+        routeCenter.z + openingOffset - p * openingOffset * 0.42
+      );
       look = interpolatePath(cameraPath, 0.12);
     } else if (t > 0.90) {
       var q = (t - 0.90) / 0.10;
       var end = interpolatePath(cameraPath, 1);
-      pos = new THREE.Vector3(end.x * (1 - q), 95 + q * 95, end.z + 135 + q * 80);
+      var overviewHeight = Math.max(160, routeExtent * 0.9);
+      var overviewOffset = Math.max(190, routeExtent * 1.1);
+      pos = new THREE.Vector3(
+        end.x * (1 - q) + routeCenter.x * q,
+        95 * (1 - q) + overviewHeight * q,
+        end.z * (1 - q) + (routeCenter.z + overviewOffset) * q
+      );
       look = interpolatePath(cameraPath, 0.72 + q * 0.28);
     } else {
       var follow = (t - 0.12) / 0.78;
@@ -241,13 +283,8 @@
     ground.position.y = -1;
     scene.add(ground);
 
-    // Draw the acquired OSM road network as a muted context layer.
-    Object.keys(graphNodes).forEach(function (id) {
-      var node = graphNodes[id];
-      var p = project(node.lat, node.lng, originLat, originLng);
-      node.__briefingPoint = { x: p.x, z: p.z };
-    });
-    addContextRoadNetwork();
+    // Draw the acquired OSM road network without mutating shared graph nodes.
+    addContextRoadNetwork(originLat, originLng);
 
     var routeVectors = routePoints.map(function (p) { return new THREE.Vector3(p.x, p.y + 0.9, p.z); });
     addLine(routeVectors, 0x1769d2, 4);
@@ -276,7 +313,12 @@
     cameraPath = routePoints.map(function (p, index) {
       return { x: p.x, y: p.y, z: p.z, distance: total ? cumulative[index] / total : index / (routePoints.length - 1) };
     });
-    cameraPath.sort(function (a, b) { return a.distance - b.distance; });
+    var minX = Math.min.apply(null, routePoints.map(function (p) { return p.x; }));
+    var maxX = Math.max.apply(null, routePoints.map(function (p) { return p.x; }));
+    var minZ = Math.min.apply(null, routePoints.map(function (p) { return p.z; }));
+    var maxZ = Math.max.apply(null, routePoints.map(function (p) { return p.z; }));
+    routeCenter = { x: (minX + maxX) / 2, z: (minZ + maxZ) / 2 };
+    routeExtent = Math.max(100, Math.hypot(maxX - minX, maxZ - minZ));
     duration = Math.max(16, Math.min(36, total / 12));
     resize();
     updateCamera(0);
@@ -293,8 +335,8 @@
   }
 
   function createOverlay() {
-    var style = element('style');
-    style.textContent = `
+    briefingStyle = element('style');
+    briefingStyle.textContent = `
       #routeBriefing { position:fixed; inset:0; z-index:99999; background:#101923; color:#f4f7fa; font-family:Arial,"Noto Sans JP",sans-serif; }
       #routeBriefing .briefing-stage { position:absolute; inset:0; overflow:hidden; }
       #routeBriefing canvas { display:block; width:100%; height:100%; }
@@ -309,7 +351,7 @@
       #routeBriefing .briefing-footer { display:flex; justify-content:space-between; gap:10px; color:#c0cbd5; font-size:11px; }
       @media(max-width:600px) { #routeBriefing .briefing-top { top:12px; left:12px; right:12px; } #routeBriefing .briefing-note { max-width:48%; } #routeBriefing .briefing-controls { bottom:12px; padding:11px; } #routeBriefing button { padding:9px 10px; } }
     `;
-    document.head.appendChild(style);
+    document.head.appendChild(briefingStyle);
     overlay = element('div');
     overlay.id = 'routeBriefing';
     var stage = element('div', 'briefing-stage');
@@ -351,7 +393,7 @@
     });
     overview.addEventListener('click', function () {
       playing = false; play.textContent = '再生'; elapsed = duration;
-      camera.position.set(0, 240, 260); camera.lookAt(0, 0, 0);
+      setOverviewCamera();
     });
     exit.addEventListener('click', closeBriefing);
     speedSelect.addEventListener('change', function () { speed = Number(speedSelect.value) || 1.5; });
@@ -360,6 +402,8 @@
       playing = false; play.textContent = '再生'; updateCamera(elapsed / duration);
     });
   }
+
+  window.stop3DBriefing = closeBriefing;
 
   window.start3DBriefing = function () {
     closeBriefing();
@@ -371,6 +415,7 @@
     try {
       createOverlay();
       buildScene();
+      window.addEventListener('resize', resizeHandler);
       playing = true;
       var playBtn = overlay.querySelector('[data-action="play"]');
       if (playBtn) playBtn.textContent = '一時停止';
@@ -383,5 +428,4 @@
     }
   };
 
-  window.addEventListener('resize', resize);
 })();

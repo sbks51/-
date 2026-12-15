@@ -87,7 +87,7 @@ GASウェブアプリのデプロイURLに、次のクエリを付けて開き�
 | `map-ui.js` | 出発地・目的地の指定、データ取得、操作UI、経路計算の制御 |
 | `briefing3d.js` | Three.jsによる3Dルートプレビューと再生UI |
 
-地図画面では、`map-PC.html` / `map-mobile.html` が `*-script.html` をGASの `include()` で読み込みます。元の `.js` ファイルを編集した場合は、対応する `*-script.html` にも同じコードを反映してください。MapLibre GL JSとThree.js本体はCDNから読み込みます。MapLibreはjsDelivrが失敗した場合にunpkgへ切り替えます。
+地図画面では、`map-PC.html` / `map-mobile.html` が `*-script.html` をGASの `include()` で読み込みます。`map.js`、`map-geo.js`、`map-render.js`、`map-routing.js`、`map-ui.js`、`briefing3d.js` がブラウザー側の原本です。GitHub Actionsがこれらから対応する `*-script.html` を生成してmainに保存し、GASへ反映します。これらのラッパーHTMLを直接編集せず、対応する `.js` を編集してください。MapLibre GL JSとThree.js本体はCDNから読み込みます。MapLibreはjsDelivrが失敗した場合にunpkgへ切り替えます。
 
 ## データの流れ
 
@@ -129,12 +129,13 @@ GitHub Actionsで、`Code.js`、`appsscript.json`、HTMLファイルが `main` �
      ```
 4. GitHubの **Actions → Deploy GAS web app → Run workflow** で初回実行します。
 
-認証情報を登録するときはActions Secrets欄へ直接入力してください。チャットやコードファイルへ貼り付けないでください。認証に使うGoogleアカウントには対象GASプロジェクトの編集権限が必要です。
+認証情報を登録するときはActions Secrets欄へ直接入力してください。チャットやコードファイルへ貼り付けないでください。認証に使うGoogleアカウントには対象GASプロジェクトの編集・デプロイ権限が必要です。スクリプト所有者と同じドメインのアカウントを使用してください。
 
 ### 自動反映の動作
 
-- `main` 上のGAS用HTML、`Code.js`、`appsscript.json` の変更で自動実行します。
-- `.claspignore` がブラウザー用JavaScriptの原本を除外し、GASで使うHTMLラッパーを反映します。
+- `main` 上のGAS用HTML、`Code.js`、`appsscript.json`、および地図・3Dのブラウザー側 `.js` 原本の変更で自動実行します。
+- Actionsが6つの地図・3DソースからGAS用ラッパーを生成してmainへ保存し、そのままGASへ反映します。
+- `.claspignore` がブラウザー用JavaScriptの原本と補助ファイルを除外し、GASで使うHTMLラッパーだけを送ります。
 - push後、既存のウェブアプリデプロイを新しいバージョンに更新します。更新後も同じURLを使います。
 - GitHub Actionsの実行結果はリポジトリの **Actions** から確認できます。
 

@@ -1,0 +1,8 @@
+# Browser-side source mirrors; GAS loads their *-script.html wrappers instead.
+index.js
+map.js
+map-geo.js
+map-render.js
+map-routing.js
+map-ui.js
+briefing3d.js

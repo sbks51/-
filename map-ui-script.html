@@ -574,6 +574,97 @@ function buildGraph(res) {
   }
 }
 
+function fitRouteToMap() {
+  var wrapper = document.getElementById('mapWrapper');
+  if (!wrapper || typeof latLngToWorld !== 'function' || typeof worldToLatLng !== 'function') return;
+
+  var width = wrapper.clientWidth || window.innerWidth || 800;
+  var height = wrapper.clientHeight || window.innerHeight || 600;
+  var compact = window.matchMedia
+    ? window.matchMedia('(max-width: 760px)').matches
+    : width <= 760;
+  var topPadding = compact
+    ? Math.min(250, Math.max(190, Math.round(height * 0.26)))
+    : 100;
+  var bottomPadding = compact
+    ? Math.min(280, Math.max(170, Math.round(height * 0.33)))
+    : 36;
+  var verticalBudget = Math.max(80, height - 96);
+  if (topPadding + bottomPadding > verticalBudget) {
+    var paddingScale = verticalBudget / (topPadding + bottomPadding);
+    topPadding = Math.round(topPadding * paddingScale);
+    bottomPadding = Math.round(bottomPadding * paddingScale);
+  }
+
+  var availableWidth = Math.max(80, width - (compact ? 52 : 48));
+  var availableHeight = Math.max(80, height - topPadding - bottomPadding);
+  var referenceLng = startPoint && isFinite(Number(startPoint.lng))
+    ? Number(startPoint.lng)
+    : Number(goalPoint && goalPoint.lng);
+  if (!isFinite(referenceLng)) return;
+
+  var angle = typeof getMapBearingRadians === 'function'
+    ? getMapBearingRadians()
+    : 0;
+  var cos = Math.cos(angle);
+  var sin = Math.sin(angle);
+  var minX = Infinity, maxX = -Infinity;
+  var minY = Infinity, maxY = -Infinity;
+  var pointCount = 0;
+
+  function addPoint(point) {
+    if (!point) return;
+    var lat = Number(point.lat);
+    var lng = Number(point.lng);
+    if (!isFinite(lat) || !isFinite(lng)) return;
+
+    lat = Math.max(-85.05112878, Math.min(85.05112878, lat));
+    while (lng - referenceLng > 180) lng -= 360;
+    while (lng - referenceLng < -180) lng += 360;
+
+    var world = latLngToWorld(lat, lng, 0);
+    var rotatedX = world.x * cos + world.y * sin;
+    var rotatedY = -world.x * sin + world.y * cos;
+    minX = Math.min(minX, rotatedX);
+    maxX = Math.max(maxX, rotatedX);
+    minY = Math.min(minY, rotatedY);
+    maxY = Math.max(maxY, rotatedY);
+    pointCount++;
+  }
+
+  function addPath(path) {
+    if (!Array.isArray(path)) return;
+    for (var i = 0; i < path.length; i++) {
+      var node = graphNodes[path[i]];
+      if (!node && path[i] && typeof path[i] === 'object') node = path[i];
+      if (node) addPoint(node);
+    }
+  }
+
+  addPoint(startPoint);
+  addPoint(goalPoint);
+  addPath(optPathNodes);
+  addPath(shortPathNodes);
+  if (!pointCount) return;
+
+  var spanX = Math.max(maxX - minX, 0.00001);
+  var spanY = Math.max(maxY - minY, 0.00001);
+  var scale = Math.min(availableWidth / spanX, availableHeight / spanY);
+  if (!isFinite(scale) || scale <= 0) return;
+
+  var centerRotatedX = (minX + maxX) / 2;
+  var centerRotatedY = (minY + maxY) / 2;
+  var centerWorldX = centerRotatedX * cos - centerRotatedY * sin;
+  var centerWorldY = centerRotatedX * sin + centerRotatedY * cos;
+  var center = worldToLatLng(centerWorldX, centerWorldY, 0);
+  var fittedZoom = Math.log(scale) / Math.LN2;
+
+  centerLat = center.lat;
+  centerLng = center.lng;
+  zoom = Math.max(11, Math.min(18, fittedZoom));
+  drawMap();
+}
+
 function fetchRouteAttempt(radius, attemptIndex, generation) {
   if (generation !== routeGeneration) return;
   var cacheKey = [
@@ -626,6 +717,8 @@ function fetchRouteAttempt(radius, attemptIndex, generation) {
 
     routeLoading = false;
     updateSimulation();
+    fitRouteToMap();
+    setBottomSheetExpanded(false);
     updateEndpointUI();
     var elevationSummary = '標高取得 ' + Number(res.elevationSampleCount || 0) +
       '地点・補間 ' + Number(res.elevationInterpolatedNodeCount || 0) +
@@ -687,6 +780,20 @@ function loadRouteNetwork() {
   fetchRouteAttempt(350, 0, generation);
 }
 
+function setBottomSheetExpanded(expanded) {
+  var sheet = document.getElementById('controlSheet');
+  var handle = document.getElementById('bottomSheetHandle');
+  var label = handle ? handle.querySelector('.sheet-handle-label') : null;
+  if (!sheet || !handle) return;
+
+  sheet.classList.toggle('sheet-expanded', !!expanded);
+  handle.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+  handle.setAttribute('aria-label', expanded ? '操作パネルを閉じる' : '操作パネルを展開');
+  if (label) {
+    label.textContent = expanded ? '下にスワイプして地図を広く表示' : '上にスワイプして操作項目を表示';
+  }
+}
+
 function initBottomSheet() {
   var sheet = document.getElementById('controlSheet');
   var handle = document.getElementById('bottomSheetHandle');
@@ -694,12 +801,7 @@ function initBottomSheet() {
   if (!sheet || !handle) return;
 
   function setExpanded(expanded) {
-    sheet.classList.toggle('sheet-expanded', expanded);
-    handle.setAttribute('aria-expanded', expanded ? 'true' : 'false');
-    handle.setAttribute('aria-label', expanded ? '操作パネルを閉じる' : '操作パネルを展開');
-    if (label) {
-      label.textContent = expanded ? '下にスワイプして地図を広く表示' : '上にスワイプして操作項目を表示';
-    }
+    setBottomSheetExpanded(expanded);
   }
 
   handle.addEventListener('click', function() {

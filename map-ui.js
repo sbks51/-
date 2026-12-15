@@ -177,7 +177,7 @@ function resetEndpoints() {
   clearRouteData();
   updateEndpointUI();
   drawMap();
-  setStatus('出発地を選んでください。地図をクリックすると指定できます。', '');
+  setStatus('地点をリセットしました。目的地を検索するか、地図をタップして出発地を指定してください。', '');
 }
 
 function locateCurrentPosition(done) {
@@ -245,7 +245,7 @@ function refreshAllData() {
     if (!success) return;
     // locateCurrentPosition内のsetEndpoint()が、必要なら経路の再取得まで行う。
     if (!goalPoint) {
-      setStatus('現在地を出発地に設定しました。目的地を選ぶと道路データを取得します。', 'success');
+      setStatus('現在地を出発地に設定しました。目的地を検索してください。', 'success');
     }
   });
 }

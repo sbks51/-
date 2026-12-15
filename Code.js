@@ -345,18 +345,45 @@ function serverFetchMapData(route) {
       });
     }
 
-    var requests = samples.map(function(sample) {
-      return {
+    var validSamples = [];
+    var cacheKeys = samples.map(function(sample) {
+      return 'elevation_v1_' + sample.lat.toFixed(6) + '_' + sample.lng.toFixed(6);
+    });
+    var cachedElevations = {};
+    try {
+      cachedElevations = CacheService.getScriptCache().getAll(cacheKeys) || {};
+    } catch (ignoreElevationCacheRead) {
+      console.warn('標高キャッシュを読み込めません: ' + ignoreElevationCacheRead);
+    }
+
+    var requests = [];
+    var requestSampleIndexes = [];
+    for (var si2 = 0; si2 < samples.length; si2++) {
+      var cachedElevation = cachedElevations[cacheKeys[si2]];
+      if (cachedElevation !== null && cachedElevation !== undefined && cachedElevation !== '') {
+        var parsedCachedElevation = Number(cachedElevation);
+        if (isFinite(parsedCachedElevation) &&
+            parsedCachedElevation > -1000 && parsedCachedElevation < 10000) {
+          validSamples.push({
+            lat: samples[si2].lat,
+            lng: samples[si2].lng,
+            ele: parsedCachedElevation
+          });
+          continue;
+        }
+      }
+
+      requests.push({
         url: 'https://cyberjapandata2.gsi.go.jp/general/dem/scripts/getelevation.php' +
-          '?lon=' + encodeURIComponent(sample.lng) +
-          '&lat=' + encodeURIComponent(sample.lat) +
+          '?lon=' + encodeURIComponent(samples[si2].lng) +
+          '&lat=' + encodeURIComponent(samples[si2].lat) +
           '&outtype=JSON',
         method: 'get',
         muteHttpExceptions: true
-      };
-    });
+      });
+      requestSampleIndexes.push(si2);
+    }
 
-    var validSamples = [];
     if (requests.length) {
       try {
         var responses = UrlFetchApp.fetchAll(requests);
@@ -368,11 +395,15 @@ function serverFetchMapData(route) {
             if (rawElevation === null || rawElevation === undefined || rawElevation === '') continue;
             var elevation = Number(rawElevation);
             if (isFinite(elevation) && elevation > -1000 && elevation < 10000) {
+              var sampleIndex = requestSampleIndexes[ri];
               validSamples.push({
-                lat: samples[ri].lat,
-                lng: samples[ri].lng,
+                lat: samples[sampleIndex].lat,
+                lng: samples[sampleIndex].lng,
                 ele: elevation
               });
+              try {
+                CacheService.getScriptCache().put(cacheKeys[sampleIndex], String(elevation), 21600);
+              } catch (ignoreElevationCacheWrite) {}
             }
           } catch (ignoreIndividualElevation) {}
         }
@@ -380,6 +411,8 @@ function serverFetchMapData(route) {
         console.warn('標高データの一括取得に失敗: ' + ignoreElevationBatch);
       }
     }
+    console.log('標高サンプル cacheHits=' + (samples.length - requests.length) +
+      ' fetched=' + requests.length);
 
     // 3地点以上の標高が得られた場合、近傍4地点の逆距離加重法で補間する。
     // 標高が1～2地点しか得られない場合は、未取得地点を平坦と誤認させないため補間しない。

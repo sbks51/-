@@ -359,7 +359,10 @@
     var etaEl = overlay.querySelector('[data-metric="eta"]');
     var ascentEl = overlay.querySelector('[data-metric="ascent"]');
     if (distanceEl) distanceEl.textContent = formatRouteDistance(distanceMeters);
-    if (etaEl) etaEl.textContent = Math.max(1, Math.round(distanceMeters / 250)) + ' min';
+    var estimatedMinutes = typeof window.estimateRideTimeMinutes === 'function'
+      ? window.estimateRideTimeMinutes(distanceMeters)
+      : Math.max(1, Math.round(distanceMeters / 250));
+    if (etaEl) etaEl.textContent = estimatedMinutes + ' min';
     if (ascentEl) {
       var ascent = 0;
       var knownSegments = 0;

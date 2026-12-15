@@ -19,9 +19,12 @@
  */
 function doGet(e) {
   var requestedPage = e && e.parameter ? e.parameter.page : '';
-  var page = 'index';
+  // The root /exec URL opens the bicycle navigation app. The legacy simulator remains available at ?page=index.
+  var page = 'map-mobile';
 
-  if (requestedPage === 'map-PC' || requestedPage === 'map-mobile') {
+  if (requestedPage === 'index') {
+    page = 'index';
+  } else if (requestedPage === 'map-PC' || requestedPage === 'map-mobile') {
     page = requestedPage;
   } else if (requestedPage === 'map') {
     // PC版・スマホ版はHTML構造が同一で、CSSが画面幅に応じて自動調整する。

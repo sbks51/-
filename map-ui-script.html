@@ -93,9 +93,15 @@ function showGuidancePrompt(generation) {
   description.className = 'guidance-prompt-description';
   var distanceElement = document.getElementById('resDist');
   var distanceText = distanceElement ? distanceElement.textContent : '';
-  var distanceMatch = String(distanceText).replace(/,/g, '').trim().match(/^([0-9]+(?:\\.[0-9]+)?)\\s*(km|m)$/i);
-  var distanceMeters = distanceMatch
-    ? Number(distanceMatch[1]) * (distanceMatch[2].toLowerCase() === 'km' ? 1000 : 1)
+  var normalizedDistance = String(distanceText).replace(/,/g, '').trim().toLowerCase();
+  var unitMultiplier = normalizedDistance.slice(-2) === 'km'
+    ? 1000
+    : normalizedDistance.slice(-1) === 'm'
+      ? 1
+      : 0;
+  var distanceValue = parseFloat(normalizedDistance);
+  var distanceMeters = unitMultiplier && isFinite(distanceValue)
+    ? distanceValue * unitMultiplier
     : NaN;
   if (isFinite(distanceMeters)) {
     var routeDistance = distanceMeters >= 1000

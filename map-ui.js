@@ -326,9 +326,65 @@ function enableHeadingTracking() {
     beginTracking();
   }
 }
+function chooseDestination(place) {
+  hidePlaceResults();
+  centerLat = Number(place.lat);
+  centerLng = Number(place.lon);
+  zoom = 16;
+  document.getElementById('placeInput').value = place.name || '';
+  drawMap();
+
+  var destination = { lat: centerLat, lng: centerLng };
+  if (startPoint) {
+    setEndpoint('goal', destination);
+    setStatus('目的地を設定しました。ルートを計算しています...', '');
+  } else {
+    goalPoint = destination;
+    clickMode = 'start';
+    routeGeneration++;
+    routeLoading = false;
+    clearRouteData();
+    updateEndpointUI();
+    drawMap();
+    setStatus('目的地を設定しました。現在地を出発地として取得しています...', '');
+    locateCurrentPosition(function(success) {
+      if (!success && !startPoint) {
+        clickMode = 'start';
+        updateEndpointUI();
+        setStatus('目的地を設定しました。地図で出発地を選ぶか、現在地を再取得してください。', 'error');
+      }
+    });
+  }
+}
+
+function hidePlaceResults() {
+  var panel = document.getElementById('placeResults');
+  if (!panel) return;
+  panel.hidden = true;
+  panel.replaceChildren();
+}
+
+function showPlaceResults(places) {
+  var panel = document.getElementById('placeResults');
+  if (!panel) return;
+  panel.replaceChildren();
+  places.forEach(function(place) {
+    var option = document.createElement('button');
+    option.type = 'button';
+    option.className = 'place-result';
+    option.textContent = place.name || '場所';
+    option.addEventListener('click', function() {
+      chooseDestination(place);
+    });
+    panel.appendChild(option);
+  });
+  panel.hidden = places.length === 0;
+}
+
 function searchPlace() {
   var q = document.getElementById('placeInput').value.trim();
   if (!q) return;
+  hidePlaceResults();
   if (typeof google === 'undefined' || !google.script || !google.script.run) {
     setStatus('GASのデプロイURLから開いてください。', 'error');
     return;
@@ -336,35 +392,11 @@ function searchPlace() {
   setStatus('「' + q + '」を検索中...', '');
   google.script.run
     .withSuccessHandler(function(res) {
-      if (res && res.ok) {
-        centerLat = res.lat;
-        centerLng = res.lon;
-        zoom = 16;
-        drawMap();
-        document.getElementById('placeInput').value = res.name || q;
-        var destination = { lat: Number(res.lat), lng: Number(res.lon) };
-        if (startPoint) {
-          setEndpoint('goal', destination);
-          setStatus('目的地を設定しました。ルートを計算しています...', '');
-        } else {
-          goalPoint = destination;
-          clickMode = 'start';
-          routeGeneration++;
-          routeLoading = false;
-          clearRouteData();
-          updateEndpointUI();
-          drawMap();
-          setStatus('目的地を設定しました。現在地を出発地として取得しています...', '');
-          locateCurrentPosition(function(success) {
-            if (!success && !startPoint) {
-              clickMode = 'start';
-              updateEndpointUI();
-              setStatus('目的地を設定しました。地図で出発地を選ぶか、現在地を再取得してください。', 'error');
-            }
-          });
-        }
+      if (res && res.ok && Array.isArray(res.places) && res.places.length) {
+        showPlaceResults(res.places);
+        setStatus('候補から目的地を選んでください。', 'success');
       } else {
-        setStatus(res ? res.error : '検索に失敗しました。', 'error');
+        setStatus(res && res.error ? res.error : '検索に失敗しました。', 'error');
       }
     })
     .withFailureHandler(function(err) {
@@ -372,7 +404,6 @@ function searchPlace() {
     })
     .serverSearchPlace(q);
 }
-
 // 自転車が通行できる方向をOSMタグから判定する。
 // OSM wayのnodes配列の順方向をforward、逆方向をbackwardとする。
 function getBicycleWayDirection(tags) {

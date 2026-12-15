@@ -44,6 +44,8 @@ function updateEndpointUI() {
 }
 
 function clearRouteData() {
+  // Invalidate any visible 3D preview as soon as its source route is cleared.
+  if (typeof window.stop3DBriefing === 'function') window.stop3DBriefing();
   graphNodes = {};
   graphEdges = [];
   startNodeId = null;

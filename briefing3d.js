@@ -228,7 +228,7 @@
       }
     }
     var seek = overlay.querySelector('[data-action="seek"]');
-    if (seek && playing) seek.value = String(Math.round(progress * 1000));
+    if (seek && shouldUpdateCamera) seek.value = String(Math.round(progress * 1000));
     renderer.render(scene, camera);
     animationFrame = requestAnimationFrame(frame);
   }

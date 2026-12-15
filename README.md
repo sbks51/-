@@ -115,24 +115,30 @@ GASウェブアプリのデプロイURLに、次のクエリを付けて開き�
 
 ## 開発・反映方法
 
-このリポジトリはGASプロジェクトと `clasp` で同期する構成を想定しています。
+GitHub Actionsで、`Code.js`、`appsscript.json`、HTMLファイルが `main` に反映されると、GASへソースをpushし、既存のウェブアプリデプロイを更新します。URLとデプロイIDは維持されます。
 
-1. リポジトリをローカルへ取得する。
-2. 対象のGASプロジェクトに対して `clasp` の接続先を確認する。
-3. 変更内容を確認してからGASへ反映する。
-4. ウェブアプリとして新しいデプロイバージョンを作成し、実際のURLで確認する。
+### 初回のみ必要な設定
 
-代表的なコマンドは次のとおりです（事前に正しいプロジェクトのディレクトリに移動し、`.clasp.json` の接続先を確認してください）。
+1. GASプロジェクトの「Apps Script API」を有効にします。
+2. GASへアクセスできるGoogleアカウントで `clasp login` し、ホームフォルダーの `.clasprc.json` を取得します。
+3. GitHubリポジトリの **Settings → Secrets and variables → Actions** で、次のリポジトリシークレットを登録します。
+   - `CLASPRC_JSON`: `.clasprc.json` の全内容
+   - `CLASP_JSON`: 次の形式のJSON。Script IDはGASエディタの「プロジェクトの設定」で確認します。
+     ```json
+     {"scriptId":"GASのScript ID","rootDir":"."}
+     ```
+4. GitHubの **Actions → Deploy GAS web app → Run workflow** で初回実行します。
 
-```powershell
-clasp status
-clasp pull
-# ローカルで変更内容を確認・編集
-clasp push
-```
+認証情報を登録するときはActions Secrets欄へ直接入力してください。チャットやコードファイルへ貼り付けないでください。認証に使うGoogleアカウントには対象GASプロジェクトの編集権限が必要です。
 
-`clasp push` は接続先のGASプロジェクトへコードを反映します。実行前に、対象プロジェクトと差分を必ず確認してください。コードをpushしただけでは、既存のウェブアプリのデプロイバージョンが自動で更新されるとは限りません。必要に応じてGASのデプロイ管理画面から新しいバージョンをデプロイしてください。
+### 自動反映の動作
 
+- `main` 上のGAS用HTML、`Code.js`、`appsscript.json` の変更で自動実行します。
+- `.claspignore` がブラウザー用JavaScriptの原本を除外し、GASで使うHTMLラッパーを反映します。
+- push後、既存のウェブアプリデプロイを新しいバージョンに更新します。更新後も同じURLを使います。
+- GitHub Actionsの実行結果はリポジトリの **Actions** から確認できます。
+
+手動で同期する場合は、正しいGASプロジェクトの `.clasp.json` と `.clasprc.json` を用意し、`clasp status` で対象ファイルを確認してから `clasp push` を実行します。
 ## 現時点の制約・未検証事項
 
 - 3Dの建物は仮配置モデルであり、PLATEAU等の実データではありません。

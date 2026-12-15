@@ -82,6 +82,29 @@ function serverSearchPlace(query) {
       };
     }
 
+    // Cache successful searches for six hours to speed up repeat destinations and
+    // avoid unnecessary requests to the public Nominatim service.
+    var normalizedQuery = query.replace(/\\s+/g, ' ').toLowerCase();
+    var placeCacheKey = 'place_search_v1_' + Utilities.base64EncodeWebSafe(
+      Utilities.computeDigest(
+        Utilities.DigestAlgorithm.SHA_256,
+        normalizedQuery,
+        Utilities.Charset.UTF_8
+      )
+    ).replace(/=+$/, '');
+
+    try {
+      var cachedPlaceJson = CacheService.getScriptCache().get(placeCacheKey);
+      if (cachedPlaceJson) {
+        var cachedPlaces = JSON.parse(cachedPlaceJson);
+        if (Array.isArray(cachedPlaces) && cachedPlaces.length > 0) {
+          return { ok: true, places: cachedPlaces };
+        }
+      }
+    } catch (ignorePlaceCacheRead) {
+      console.warn('地名検索キャッシュを読み込めません: ' + ignorePlaceCacheRead);
+    }
+
     var url =
       'https://nominatim.openstreetmap.org/search' +
       '?format=jsonv2' +
@@ -125,6 +148,14 @@ function serverSearchPlace(query) {
     }).filter(function(place) {
       return isFinite(place.lat) && isFinite(place.lon);
     });
+
+    if (places.length > 0) {
+      try {
+        CacheService.getScriptCache().put(placeCacheKey, JSON.stringify(places), 21600);
+      } catch (ignorePlaceCacheWrite) {
+        console.warn('地名検索キャッシュを書き込めません: ' + ignorePlaceCacheWrite);
+      }
+    }
 
     return {
       ok: places.length > 0,

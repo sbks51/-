@@ -199,6 +199,27 @@ function serverFetchMapData(route) {
       throw new Error('地点または取得範囲の指定が不正です。');
     }
 
+    // Cache compact successful road graphs across app sessions to avoid repeating
+    // Overpass and elevation requests for the same endpoints and search radius.
+    var routeCacheKey = 'route_graph_v1_' + [
+      sLat.toFixed(5), sLng.toFixed(5),
+      gLat.toFixed(5), gLng.toFixed(5),
+      radius.toFixed(2)
+    ].join('_');
+    try {
+      var cachedRouteJson = CacheService.getScriptCache().get(routeCacheKey);
+      if (cachedRouteJson) {
+        var cachedRoute = JSON.parse(cachedRouteJson);
+        if (cachedRoute && cachedRoute.ok === true &&
+            Array.isArray(cachedRoute.nodes) && Array.isArray(cachedRoute.ways)) {
+          console.log('serverFetchMapData cache hit elapsed=' + (Date.now() - startedAt) + 'ms');
+          return cachedRoute;
+        }
+      }
+    } catch (ignoreRouteCacheRead) {
+      console.warn('経路データキャッシュを読み込めません: ' + ignoreRouteCacheRead);
+    }
+
     var meanLat = (sLat + gLat) / 2;
     var meterPerLng = 111320 * Math.cos(meanLat * Math.PI / 180);
     var meterPerLat = 110540;
@@ -519,7 +540,7 @@ function serverFetchMapData(route) {
     console.log('serverFetchMapData完了 nodes=' + nodes.length +
       ' ways=' + ways.length + ' radius=' + radius +
       ' elapsed=' + (Date.now() - startedAt) + 'ms');
-    return {
+    var successfulResult = {
       ok: true,
       nodes: nodes,
       ways: ways,
@@ -528,6 +549,18 @@ function serverFetchMapData(route) {
       elevationInterpolatedNodeCount: interpolatedNodeCount,
       elevationUnavailableNodeCount: unavailableNodeCount
     };
+
+    // CacheService has a per-item size limit; skip larger road networks safely.
+    try {
+      var resultJson = JSON.stringify(successfulResult);
+      if (Utilities.newBlob(resultJson, 'application/json').getBytes().length < 80000) {
+        CacheService.getScriptCache().put(routeCacheKey, resultJson, 1800);
+      }
+    } catch (ignoreRouteCacheWrite) {
+      console.warn('経路データキャッシュを書き込めません: ' + ignoreRouteCacheWrite);
+    }
+
+    return successfulResult;
   } catch (error) {
     console.error('serverFetchMapData error: ' + error +
       '\n経過時間: ' + (Date.now() - startedAt) + ' ms');

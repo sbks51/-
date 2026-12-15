@@ -82,7 +82,7 @@ function serverSearchPlace(query) {
     var url =
       'https://nominatim.openstreetmap.org/search' +
       '?format=jsonv2' +
-      '&limit=1' +
+      '&limit=5' +
       '&accept-language=ja' +
       '&q=' + encodeURIComponent(query);
 
@@ -112,13 +112,21 @@ function serverSearchPlace(query) {
       };
     }
 
-    var place = results[0];
+    var places = results.map(function(place) {
+      return {
+        lat: Number(place.lat),
+        lon: Number(place.lon),
+        name: place.display_name || query,
+        type: place.type || ''
+      };
+    }).filter(function(place) {
+      return isFinite(place.lat) && isFinite(place.lon);
+    });
 
     return {
-      ok: true,
-      lat: Number(place.lat),
-      lon: Number(place.lon),
-      name: place.display_name || query
+      ok: places.length > 0,
+      places: places,
+      error: places.length ? null : '該当する場所が見つかりませんでした。'
     };
 
   } catch (error) {

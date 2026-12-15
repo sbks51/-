@@ -695,20 +695,14 @@ function initMapUI() {
       }
       previousTouchAngle = currentAngle;
 
-      // 回転と同時に、従来どおり2本指の開閉で拡大・縮小する。
-      var scale = currentDist / initialPinchDist;
-      if (!zoomCooldown && scale > 1.2 && zoom < 18) {
-        zoom++;
-        drawMap();
+      // Pinch zoom follows finger distance continuously. One doubling equals one zoom level.
+      if (initialPinchDist > 0 && currentDist > 0) {
+        var zoomDelta = Math.log(currentDist / initialPinchDist) / Math.LN2;
+        if (isFinite(zoomDelta) && Math.abs(zoomDelta) > 0.003) {
+          zoom = Math.max(11, Math.min(18, zoom + zoomDelta));
+          drawMap();
+        }
         initialPinchDist = currentDist;
-        zoomCooldown = true;
-        setTimeout(function() { zoomCooldown = false; }, 250);
-      } else if (!zoomCooldown && scale < 0.8 && zoom > 11) {
-        zoom--;
-        drawMap();
-        initialPinchDist = currentDist;
-        zoomCooldown = true;
-        setTimeout(function() { zoomCooldown = false; }, 250);
       }
     }
   }, { passive: false });
@@ -723,18 +717,12 @@ function initMapUI() {
 
   canvas.addEventListener('wheel', function(e) {
     e.preventDefault();
-    if (zoomCooldown) return;
-    if (e.deltaY < -10 && zoom < 18) {
-      zoom++;
-      drawMap();
-      zoomCooldown = true;
-      setTimeout(function() { zoomCooldown = false; }, 250);
-    } else if (e.deltaY > 10 && zoom > 11) {
-      zoom--;
-      drawMap();
-      zoomCooldown = true;
-      setTimeout(function() { zoomCooldown = false; }, 250);
-    }
+    var delta = -Number(e.deltaY || 0) / 180;
+    if (!isFinite(delta) || Math.abs(delta) < 0.003) return;
+    var nextZoom = Math.max(11, Math.min(18, zoom + delta));
+    if (nextZoom === zoom) return;
+    zoom = nextZoom;
+    drawMap();
   }, { passive: false });
 
   canvas.addEventListener('click', function(e) {

@@ -18,7 +18,12 @@ for (const [sourceName, wrapperName] of mappings) {
   const source = await readFile(path.join(projectRoot, sourceName), "utf8");
   const wrapper = "<script>\n" + source + "\n</script>\n";
   const wrapperPath = path.join(projectRoot, wrapperName);
-  const current = await readFile(wrapperPath, "utf8");
+  let current = "";
+  try {
+    current = await readFile(wrapperPath, "utf8");
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
   if (current !== wrapper) {
     await writeFile(wrapperPath, wrapper, "utf8");
     changed.push(wrapperName);

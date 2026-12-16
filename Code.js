@@ -121,15 +121,33 @@ function serverSearchPlace(query) {
     });
 
     var status = response.getResponseCode();
+    var responseText = response.getContentText();
 
     if (status !== 200) {
+      // HTTP 629など通常と異なる応答の発生元を切り分けるため、
+      // 実行ログにURL・主要レスポンスヘッダー・本文の先頭を記録する。
+      var allResponseHeaders = response.getAllHeaders() || {};
+      var diagnosticHeaders = {};
+      Object.keys(allResponseHeaders).forEach(function(headerName) {
+        if (/^(server|date|content-type|retry-after|via|location|www-authenticate|x-request-id|x-cache|cf-ray)$/i.test(headerName)) {
+          diagnosticHeaders[headerName] = allResponseHeaders[headerName];
+        }
+      });
+
+      console.error('Nominatim HTTP error diagnostics: ' + JSON.stringify({
+        status: status,
+        url: url,
+        headers: diagnosticHeaders,
+        responseBody: responseText.substring(0, 2000)
+      }));
+
       return {
         ok: false,
         error: '地名検索サーバーとの通信に失敗しました。HTTP ' + status
       };
     }
 
-    var results = JSON.parse(response.getContentText());
+    var results = JSON.parse(responseText);
 
     if (!results || results.length === 0) {
       return {

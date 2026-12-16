@@ -86,8 +86,7 @@ function serverSearchPlace(query, focus) {
     // 地域ごとにキャッシュを分け、別の地域で同じ語を検索した際に候補が混ざらないようにする。
     var normalizedQuery = query.replace(/\\s+/g, ' ').toLowerCase();
     var focusKey = hasFocus
-      ? (Math.round(focusLat * 20) / 20).toFixed(2) + '_' +
-        (Math.round(focusLon * 20) / 20).toFixed(2)
+      ? focusLat.toFixed(3) + '_' + focusLon.toFixed(3)
       : 'global';
     var placeCacheKey = 'place_search_v2_' + Utilities.base64EncodeWebSafe(
       Utilities.computeDigest(

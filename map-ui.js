@@ -391,7 +391,7 @@ function chooseDestination(place) {
   centerLat = Number(place.lat);
   centerLng = Number(place.lon);
   zoom = 16;
-  document.getElementById('placeInput').value = place.name || '';
+  document.getElementById('placeInput').value = place.name || place.displayName || '';
   drawMap();
 
   var destination = { lat: centerLat, lng: centerLng };
@@ -417,52 +417,187 @@ function chooseDestination(place) {
   }
 }
 
+var placeSearchSequence = 0;
+var placeSearchBusy = false;
+
 function hidePlaceResults() {
   var panel = document.getElementById('placeResults');
   if (!panel) return;
   panel.hidden = true;
   panel.replaceChildren();
+  panel.setAttribute('aria-busy', 'false');
+}
+
+function formatPlaceDistance(meters) {
+  var value = Number(meters);
+  if (!isFinite(value) || value < 0) return '';
+  return value >= 1000
+    ? (value / 1000).toFixed(value >= 10000 ? 0 : 1) + ' km'
+    : Math.round(value / 10) * 10 + ' m';
 }
 
 function showPlaceResults(places) {
   var panel = document.getElementById('placeResults');
   if (!panel) return;
   panel.replaceChildren();
+
+  var counts = Object.create(null);
   places.forEach(function(place) {
+    var key = String(place.name || place.displayName || '').trim().toLocaleLowerCase();
+    counts[key] = (counts[key] || 0) + 1;
+  });
+  var seen = Object.create(null);
+
+  var heading = document.createElement('div');
+  heading.className = 'place-results-heading';
+  heading.textContent = '候補を選択 · ' + places.length + '件';
+  panel.appendChild(heading);
+
+  places.forEach(function(place) {
+    var name = String(place.name || place.displayName || '名称不明');
+    var key = name.trim().toLocaleLowerCase();
+    seen[key] = (seen[key] || 0) + 1;
+
     var option = document.createElement('button');
     option.type = 'button';
     option.className = 'place-result';
-    option.textContent = place.name || '場所';
+    option.setAttribute('role', 'option');
+    option.setAttribute('aria-selected', 'false');
+    option.setAttribute('aria-label', [
+      name,
+      place.area || '',
+      place.typeLabel || '場所',
+      place.distanceMeters !== null && place.distanceMeters !== undefined
+        ? (place.distanceFrom || '検索基準地点') + 'から' + formatPlaceDistance(place.distanceMeters)
+        : ''
+    ].filter(Boolean).join('、'));
+
+    var main = document.createElement('span');
+    main.className = 'place-result-main';
+    main.textContent = name;
+
+    var meta = document.createElement('span');
+    meta.className = 'place-result-meta';
+
+    var area = document.createElement('span');
+    area.className = 'place-result-area';
+    area.textContent = place.area || place.displayName || '所在地情報なし';
+    meta.appendChild(area);
+
+    var tags = document.createElement('span');
+    tags.className = 'place-result-tags';
+
+    if (counts[key] > 1) {
+      var duplicate = document.createElement('span');
+      duplicate.className = 'place-result-duplicate';
+      duplicate.textContent = '同名 ' + seen[key] + '/' + counts[key];
+      tags.appendChild(duplicate);
+    }
+
+    var type = document.createElement('span');
+    type.className = 'place-result-type';
+    type.textContent = place.typeLabel || '場所';
+    tags.appendChild(type);
+
+    if (place.distanceMeters !== null && place.distanceMeters !== undefined) {
+      var distance = document.createElement('span');
+      distance.className = 'place-result-distance';
+      distance.textContent = (place.distanceFrom || '検索基準地点') + 'から ' +
+        formatPlaceDistance(place.distanceMeters);
+      tags.appendChild(distance);
+    }
+
+    meta.appendChild(tags);
+    var arrow = document.createElement('span');
+    arrow.className = 'place-result-arrow';
+    arrow.setAttribute('aria-hidden', 'true');
+    arrow.textContent = '›';
+
+    option.appendChild(main);
+    option.appendChild(meta);
+    option.appendChild(arrow);
     option.addEventListener('click', function() {
       chooseDestination(place);
     });
     panel.appendChild(option);
   });
+
   panel.hidden = places.length === 0;
+  panel.setAttribute('aria-busy', 'false');
 }
 
 function searchPlace() {
-  var q = document.getElementById('placeInput').value.trim();
-  if (!q) return;
-  hidePlaceResults();
+  var input = document.getElementById('placeInput');
+  var button = document.getElementById('searchPlaceBtn');
+  var query = input.value.trim();
+  if (!query) {
+    setStatus('地名や施設名を入力してください。', 'error');
+    input.focus();
+    return;
+  }
+  if (placeSearchBusy) return;
+
   if (typeof google === 'undefined' || !google.script || !google.script.run) {
     setStatus('GASのデプロイURLから開いてください。', 'error');
     return;
   }
-  setStatus('「' + q + '」を検索中...', '');
+
+  hidePlaceResults();
+  placeSearchBusy = true;
+  var requestId = ++placeSearchSequence;
+  button.disabled = true;
+  button.textContent = '検索中…';
+  button.setAttribute('aria-busy', 'true');
+  var panel = document.getElementById('placeResults');
+  if (panel) panel.setAttribute('aria-busy', 'true');
+  setStatus('「' + query + '」を検索しています…', '');
+
+  var focusPoint = currentLocation &&
+    isFinite(Number(currentLocation.lat)) && isFinite(Number(currentLocation.lng))
+      ? { lat: Number(currentLocation.lat), lon: Number(currentLocation.lng), source: 'current' }
+      : { lat: Number(centerLat), lon: Number(centerLng), source: 'map' };
+  if (!isFinite(focusPoint.lat) || !isFinite(focusPoint.lon)) focusPoint = null;
+
+  function finishSearch() {
+    if (requestId !== placeSearchSequence) return;
+    placeSearchBusy = false;
+    button.disabled = false;
+    button.textContent = '検索';
+    button.setAttribute('aria-busy', 'false');
+    if (panel) panel.setAttribute('aria-busy', 'false');
+  }
+
   google.script.run
     .withSuccessHandler(function(res) {
+      if (requestId !== placeSearchSequence) return;
+      finishSearch();
       if (res && res.ok && Array.isArray(res.places) && res.places.length) {
         showPlaceResults(res.places);
-        setStatus('候補から目的地を選んでください。', 'success');
+        setStatus('候補の住所・種類・距離を確認して、目的地を選択してください。', 'success');
       } else {
-        setStatus(res && res.error ? res.error : '検索に失敗しました。', 'error');
+        hidePlaceResults();
+        setStatus(res && res.error ? res.error : '候補が見つかりませんでした。検索語を変えてください。', 'error');
       }
     })
     .withFailureHandler(function(err) {
-      setStatus('地名検索エラー: ' + err.message, 'error');
+      if (requestId !== placeSearchSequence) return;
+      finishSearch();
+      hidePlaceResults();
+      setStatus('地名検索エラー: ' + (err && err.message ? err.message : '通信に失敗しました。'), 'error');
     })
-    .serverSearchPlace(q);
+    .serverSearchPlace(query, focusPoint);
+}
+
+function movePlaceResultFocus(direction) {
+  var panel = document.getElementById('placeResults');
+  if (!panel || panel.hidden) return;
+  var options = panel.querySelectorAll('button.place-result');
+  if (!options.length) return;
+  var activeIndex = Array.prototype.indexOf.call(options, document.activeElement);
+  var nextIndex = activeIndex < 0
+    ? (direction > 0 ? 0 : options.length - 1)
+    : (activeIndex + direction + options.length) % options.length;
+  options[nextIndex].focus();
 }
 // 自転車が通行できる方向をOSMタグから判定する。
 // OSM wayのnodes配列の順方向をforward、逆方向をbackwardとする。
@@ -1065,8 +1200,36 @@ function initMapUI() {
 
   document.getElementById('searchPlaceBtn').addEventListener('click', searchPlace);
   document.getElementById('locateMeBtn').addEventListener('click', refreshAllData);
+  document.getElementById('placeInput').addEventListener('input', function() {
+    placeSearchSequence++;
+    placeSearchBusy = false;
+    var searchButton = document.getElementById('searchPlaceBtn');
+    searchButton.disabled = false;
+    searchButton.textContent = '検索';
+    searchButton.setAttribute('aria-busy', 'false');
+    hidePlaceResults();
+  });
   document.getElementById('placeInput').addEventListener('keydown', function(e) {
-    if (e.key === 'Enter') searchPlace();
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      searchPlace();
+    } else if (e.key === 'ArrowDown') {
+      movePlaceResultFocus(1);
+    } else if (e.key === 'Escape') {
+      hidePlaceResults();
+    }
+  });
+  document.getElementById('placeResults').addEventListener('keydown', function(e) {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      movePlaceResultFocus(1);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      movePlaceResultFocus(-1);
+    } else if (e.key === 'Escape') {
+      hidePlaceResults();
+      document.getElementById('placeInput').focus();
+    }
   });
   document.getElementById('zoomInBtn').addEventListener('click', function() {
     if (zoom < 18) { zoom++; drawMap(); }

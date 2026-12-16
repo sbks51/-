@@ -425,6 +425,23 @@
         // ==========================================
         // Canvas 描画
         // ==========================================
+        function traceRoundedRect(ctx, x, y, width, height, radius) {
+            const r = Math.max(0, Math.min(radius, width / 2, height / 2));
+            if (typeof ctx.roundRect === 'function') {
+                ctx.roundRect(x, y, width, height, r);
+                return;
+            }
+            ctx.moveTo(x + r, y);
+            ctx.lineTo(x + width - r, y);
+            ctx.quadraticCurveTo(x + width, y, x + width, y + r);
+            ctx.lineTo(x + width, y + height - r);
+            ctx.quadraticCurveTo(x + width, y + height, x + width - r, y + height);
+            ctx.lineTo(x + r, y + height);
+            ctx.quadraticCurveTo(x, y + height, x, y + height - r);
+            ctx.lineTo(x, y + r);
+            ctx.quadraticCurveTo(x, y, x + r, y);
+        }
+
         function drawGraph() {
             const rect = canvasWrapper.getBoundingClientRect();
             const w = rect.width;
@@ -598,7 +615,7 @@
                         ? (distVal === Infinity ? '#E8E9E3' : '#FFFFFF')
                         : (distVal === Infinity ? 'rgba(205, 209, 196, 0.88)' : '#30323D');
                     ctx.beginPath();
-                    ctx.roundRect(node.x - boxW / 2, badgeY - 9 * canvasScale, boxW, 18 * canvasScale, 6 * canvasScale);
+                    traceRoundedRect(ctx, node.x - boxW / 2, badgeY - 9 * canvasScale, boxW, 18 * canvasScale, 6 * canvasScale);
                     ctx.fill();
 
                     ctx.fillStyle = isLight || distVal === Infinity ? '#30323D' : '#CDD1C4';

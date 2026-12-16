@@ -64,6 +64,7 @@ GASウェブアプリのデプロイURLに、次のクエリを付けて開き�
 | `index.html` | 最短経路問題シミュレーターのHTML |
 | `style.html` | 最短経路問題シミュレーターのCSS |
 | `script_algorithm.html` | 最短経路アルゴリズムの共通実装 |
+| `index-script.html` | `index.js` をGAS HTML内で実行するラッパー |
 | `map-PC.html` | 地図画面の標準テンプレート |
 | `map-mobile.html` | 地図画面のモバイル用テンプレート |
 | `map.html` | 旧テンプレート。現在の標準ルーティングでは使用しない |
@@ -134,7 +135,7 @@ GitHub Actionsで、`Code.js`、`appsscript.json`、HTMLファイルが `main` �
 ### 自動反映の動作
 
 - `main` 上のGAS用HTML、`Code.js`、`appsscript.json`、および地図・3Dのブラウザー側 `.js` 原本の変更で自動実行します。
-- Actionsが6つの地図・3DソースからGAS用ラッパーを生成してmainへ保存し、そのままGASへ反映します。
+- Actionsが最短経路シミュレーターと6つの地図・3DソースからGAS用ラッパーを生成してmainへ保存し、そのままGASへ反映します。
 - `.claspignore` がブラウザー用JavaScriptの原本と補助ファイルを除外し、GASで使うHTMLラッパーだけを送ります。
 - push後、既存のウェブアプリデプロイを新しいバージョンに更新します。更新後も同じURLを使います。
 - GitHub Actionsの実行結果はリポジトリの **Actions** から確認できます。

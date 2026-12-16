@@ -18,7 +18,7 @@
   var playing = false;
   var elapsed = 0;
   var lastFrame = 0;
-  var speed = 2.4;
+  var speed = 4.5;
   var duration = 22;
   var disposed = false;
   var briefingStyle = null;
@@ -240,22 +240,27 @@
     var bodyGeo = new THREE.BoxGeometry(1, 1, 1);
     var roofGeo = new THREE.BoxGeometry(1, 1, 1);
     var windowGeo = new THREE.BoxGeometry(1, 1, 1);
+    var podiums = new THREE.InstancedMesh(bodyGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.76 }), maxBuildings);
     var bodyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.86 });
     var roofMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
     var windowMat = new THREE.MeshStandardMaterial({
-      color: 0xd8e7ee, emissive: 0x263c4a, emissiveIntensity: 0.18, roughness: 0.35
+      color: 0xb8d5de, emissive: 0x243b45, emissiveIntensity: 0.12, roughness: 0.28, metalness: 0.12
     });
+    var balconyMat = new THREE.MeshStandardMaterial({ color: 0x6c7776, roughness: 0.7 });
     var bodies = new THREE.InstancedMesh(bodyGeo, bodyMat, maxBuildings);
     var roofs = new THREE.InstancedMesh(roofGeo, roofMat, maxBuildings);
-    var windows = new THREE.InstancedMesh(windowGeo, windowMat, maxBuildings * 16);
+    var penthouses = new THREE.InstancedMesh(bodyGeo, bodyMat, maxBuildings);
+    var balconies = new THREE.InstancedMesh(roofGeo, balconyMat, maxBuildings * 4);
+    var windows = new THREE.InstancedMesh(windowGeo, windowMat, maxBuildings * 36);
     var matrix = new THREE.Matrix4();
     var position = new THREE.Vector3();
     var rotation = new THREE.Quaternion();
     var scale = new THREE.Vector3();
     var up = new THREE.Vector3(0, 1, 0);
-    var bodyColors = [0xd7dfe4, 0xc8d3dc, 0xe4ddd1, 0xcbd8d0, 0xd6d2df, 0xe5e3dc];
-    var roofColors = [0x657482, 0x7c7068, 0x667b78, 0x777889];
+    var bodyColors = [0xe2d5c4, 0xc9d6d8, 0xd5c8b7, 0xbac8c5, 0xd9d6ca, 0xc7c1b8, 0xc4d0d9, 0xe0d8cc];
+    var roofColors = [0x59666b, 0x766657, 0x597069, 0x696b74, 0x8a7562];
     var windowIndex = 0;
+    var balconyIndex = 0;
 
     function setInstance(mesh, index, x, y, z, sx, sy, sz, yaw) {
       position.set(x, y, z);
@@ -289,15 +294,24 @@
       var height = 6 + (i * 13 % 21);
       var floors = Math.max(1, Math.floor(height / 3.2));
 
+      setInstance(podiums, i, x, 0.55, z, width + 2.4, 1.1, depth + 2.4, yaw);
+      podiums.setColorAt(i, new THREE.Color([0x9b978d, 0x858e8b, 0xa69a89, 0x828985][i % 4]));
       setInstance(bodies, i, x, height / 2, z, width, height, depth, yaw);
       bodies.setColorAt(i, new THREE.Color(bodyColors[i % bodyColors.length]));
       setInstance(roofs, i, x, height + 0.35, z, width + 1.2, 0.7, depth + 1.2, yaw);
       roofs.setColorAt(i, new THREE.Color(roofColors[i % roofColors.length]));
+      var penthouseHeight = height > 16 ? 2.8 + (i % 3) : 0.2;
+      setInstance(penthouses, i, x, height + 0.7 + penthouseHeight / 2, z, width * 0.48, penthouseHeight, depth * 0.52, yaw);
+      penthouses.setColorAt(i, new THREE.Color(roofColors[(i + 2) % roofColors.length]));
 
       // Put a small grid of windows on the facade facing the route.
       var localX = side * (width / 2 + 0.07);
       var columns = Math.max(2, Math.min(4, Math.floor(depth / 4)));
       for (var floor = 0; floor < floors; floor++) {
+        if (floor > 0 && floor % 2 === 0 && balconyIndex < balconies.count) {
+          var balconyFace = localToWorld(x, z, localX + side * 0.45, 0, yaw);
+          setInstance(balconies, balconyIndex++, balconyFace.x, 1.8 + floor * 3.1, balconyFace.z, 1.1, 0.18, depth * 0.8, yaw);
+        }
         for (var col = 0; col < columns; col++) {
           if (windowIndex >= windows.count) break;
           var localZ = (col - (columns - 1) / 2) * (depth / (columns + 0.4));
@@ -308,12 +322,18 @@
       }
     }
     windows.count = windowIndex;
+    balconies.count = balconyIndex;
+    podiums.instanceMatrix.needsUpdate = true;
     bodies.instanceMatrix.needsUpdate = true;
     roofs.instanceMatrix.needsUpdate = true;
+    penthouses.instanceMatrix.needsUpdate = true;
+    balconies.instanceMatrix.needsUpdate = true;
     windows.instanceMatrix.needsUpdate = true;
+    if (podiums.instanceColor) podiums.instanceColor.needsUpdate = true;
     if (bodies.instanceColor) bodies.instanceColor.needsUpdate = true;
     if (roofs.instanceColor) roofs.instanceColor.needsUpdate = true;
-    scene.add(bodies, roofs, windows);
+    if (penthouses.instanceColor) penthouses.instanceColor.needsUpdate = true;
+    scene.add(podiums, bodies, roofs, penthouses, balconies, windows);
 
     // Low polygon trees add scale and color without a large draw-call cost.
     var treeCount = Math.min(42, Math.max(16, Math.floor(points.length * 1.5)));
@@ -403,8 +423,8 @@
     var sceneScale = Math.max(1200, routeExtent * 3);
 
     scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x061321);
-    scene.fog = new THREE.Fog(0x061321, sceneScale * 0.24, sceneScale * 0.95);
+    scene.background = new THREE.Color(0x172633);
+    scene.fog = new THREE.Fog(0x172633, sceneScale * 0.32, sceneScale * 1.05);
     camera = new THREE.PerspectiveCamera(52, 1, 0.1, Math.max(1800, routeExtent * 4));
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7));
@@ -412,8 +432,8 @@
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     overlay.querySelector('.briefing-stage').appendChild(renderer.domElement);
 
-    scene.add(new THREE.HemisphereLight(0x83dfff, 0x15263e, 1.7));
-    var sun = new THREE.DirectionalLight(0x7acbff, 2.1);
+    scene.add(new THREE.HemisphereLight(0xdceeff, 0x465047, 2.0));
+    var sun = new THREE.DirectionalLight(0xffd3a1, 2.7);
     sun.position.set(-100, 220, 120);
     scene.add(sun);
     var grid = new THREE.GridHelper(sceneScale, 72, 0x247da0, 0x143c57);
@@ -424,7 +444,7 @@
 
     var ground = new THREE.Mesh(
       new THREE.PlaneGeometry(sceneScale, sceneScale),
-      new THREE.MeshStandardMaterial({ color: 0x0a1c2b, roughness: 1 })
+      new THREE.MeshStandardMaterial({ color: 0x263640, roughness: 1 })
     );
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = -1;
@@ -470,7 +490,7 @@
     );
     routeTracerHalo.rotation.x = Math.PI / 2;
     scene.add(routeTracerHalo, routeTracer);
-    duration = Math.max(9, Math.min(24, total / 18));
+    duration = Math.max(12, Math.min(24, total / 18));
     updateBriefingMetrics(nodes, total);
     resize();
     updateCamera(0);
@@ -539,7 +559,7 @@
     var overview = element('button', '', '俯瞰');
     overview.dataset.action = 'overview';
     var speedSelect = element('select');
-    speedSelect.innerHTML = '<option value="1">1.0×</option><option value="1.5">1.5×</option><option value="2.4" selected>2.4×</option><option value="3.5">3.5×</option>';
+    speedSelect.innerHTML = '<option value="2.4">2.4×</option><option value="4.5" selected>4.5×</option><option value="6">6.0×</option><option value="8">8.0×</option>';
     speedSelect.setAttribute('aria-label', 'カメラ速度');
     var exit = element('button', '', '2D地図へ戻る');
     exit.dataset.action = 'exit';
@@ -568,7 +588,7 @@
       setOverviewCamera();
     });
     exit.addEventListener('click', closeBriefing);
-    speedSelect.addEventListener('change', function () { speed = Number(speedSelect.value) || 2.4; });
+    speedSelect.addEventListener('change', function () { speed = Number(speedSelect.value) || 4.5; });
     seek.addEventListener('input', function () {
       elapsed = Number(seek.value) / 1000 * duration;
       playing = false; play.textContent = '再生'; updateCamera(elapsed / duration);
@@ -583,7 +603,7 @@
     playing = false;
     elapsed = 0;
     lastFrame = 0;
-    speed = 2.4;
+    speed = 4.5;
     try {
       createOverlay();
       buildScene();
@@ -601,5 +621,6 @@
   };
 
 })();
+
 
 </script>

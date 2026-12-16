@@ -71,24 +71,28 @@ function include(filename) {
  * 戻り値:
  *   {ok:true, lat:緯度, lon:経度, name:地名}
  */
-function serverSearchPlace(query) {
+function serverSearchPlace(query, focus) {
   try {
     query = String(query || '').trim();
+    if (!query) return { ok: false, error: '検索する地名・施設名を入力してください。' };
 
-    if (!query) {
-      return {
-        ok: false,
-        error: '検索する地名を入力してください。'
-      };
-    }
+    // 現在地または地図中心を検索の優先地域として使う（範囲外の候補も検索対象）。
+    var focusLat = focus ? Number(focus.lat) : NaN;
+    var focusLon = focus ? Number(focus.lon) : NaN;
+    var hasFocus = isFinite(focusLat) && isFinite(focusLon) &&
+      Math.abs(focusLat) <= 85 && Math.abs(focusLon) <= 180;
+    var focusSource = focus && focus.source === 'current' ? '現在地' : '地図中心';
 
-    // Cache successful searches for six hours to speed up repeat destinations and
-    // avoid unnecessary requests to the public Nominatim service.
-    var normalizedQuery = query.replace(/\s+/g, ' ').toLowerCase();
-    var placeCacheKey = 'place_search_v1_' + Utilities.base64EncodeWebSafe(
+    // 地域ごとにキャッシュを分け、別の地域で同じ語を検索した際に候補が混ざらないようにする。
+    var normalizedQuery = query.replace(/\\s+/g, ' ').toLowerCase();
+    var focusKey = hasFocus
+      ? (Math.round(focusLat * 20) / 20).toFixed(2) + '_' +
+        (Math.round(focusLon * 20) / 20).toFixed(2)
+      : 'global';
+    var placeCacheKey = 'place_search_v2_' + Utilities.base64EncodeWebSafe(
       Utilities.computeDigest(
         Utilities.DigestAlgorithm.SHA_256,
-        normalizedQuery,
+        normalizedQuery + '|' + focusKey,
         Utilities.Charset.UTF_8
       )
     ).replace(/=+$/, '');
@@ -105,27 +109,37 @@ function serverSearchPlace(query) {
       console.warn('地名検索キャッシュを読み込めません: ' + ignorePlaceCacheRead);
     }
 
-    var url =
-      'https://nominatim.openstreetmap.org/search' +
-      '?format=jsonv2' +
-      '&limit=5' +
-      '&accept-language=ja' +
-      '&q=' + encodeURIComponent(query);
+    var params = [
+      'format=jsonv2',
+      'limit=10',
+      'addressdetails=1',
+      'dedupe=1',
+      'accept-language=ja',
+      'q=' + encodeURIComponent(query)
+    ];
+    if (hasFocus) {
+      // 約30km四方を優先表示。boundedは指定せず、遠方の同名候補も残す。
+      var latSpan = 0.14;
+      var lonSpan = 0.14 / Math.max(0.2, Math.cos(focusLat * Math.PI / 180));
+      params.push('viewbox=' + [
+        focusLon - lonSpan,
+        focusLat + latSpan,
+        focusLon + lonSpan,
+        focusLat - latSpan
+      ].join(','));
+    }
 
+    var url = 'https://nominatim.openstreetmap.org/search?' + params.join('&');
     var response = UrlFetchApp.fetch(url, {
       method: 'get',
-      headers: {
-        'User-Agent': 'CyclingRouteSimulator/1.0'
-      },
+      headers: { 'User-Agent': 'CyclingRouteSimulator/1.0' },
       muteHttpExceptions: true
     });
 
     var status = response.getResponseCode();
     var responseText = response.getContentText();
-
     if (status !== 200) {
-      // HTTP 629など通常と異なる応答の発生元を切り分けるため、
-      // 実行ログにURL・主要レスポンスヘッダー・本文の先頭を記録する。
+      // HTTP 629など通常と異なる応答の発生元を切り分ける診断ログ。
       var allResponseHeaders = response.getAllHeaders() || {};
       var diagnosticHeaders = {};
       Object.keys(allResponseHeaders).forEach(function(headerName) {
@@ -133,14 +147,12 @@ function serverSearchPlace(query) {
           diagnosticHeaders[headerName] = allResponseHeaders[headerName];
         }
       });
-
       console.error('Nominatim HTTP error diagnostics: ' + JSON.stringify({
         status: status,
         url: url,
         headers: diagnosticHeaders,
         responseBody: responseText.substring(0, 2000)
       }));
-
       return {
         ok: false,
         error: '地名検索サーバーとの通信に失敗しました。HTTP ' + status
@@ -148,49 +160,91 @@ function serverSearchPlace(query) {
     }
 
     var results = JSON.parse(responseText);
-
-    if (!results || results.length === 0) {
-      return {
-        ok: false,
-        error: '該当する場所が見つかりませんでした。'
-      };
+    if (!Array.isArray(results) || results.length === 0) {
+      return { ok: false, error: '候補が見つかりませんでした。地名を少し具体的にするか、別の表記で検索してください。' };
     }
 
-    var places = results.map(function(place) {
-      return {
-        lat: Number(place.lat),
-        lon: Number(place.lon),
-        name: place.display_name || query,
-        type: place.type || ''
-      };
-    }).filter(function(place) {
-      return isFinite(place.lat) && isFinite(place.lon);
-    });
-
-    if (places.length > 0) {
-      try {
-        CacheService.getScriptCache().put(placeCacheKey, JSON.stringify(places), 21600);
-      } catch (ignorePlaceCacheWrite) {
-        console.warn('地名検索キャッシュを書き込めません: ' + ignorePlaceCacheWrite);
-      }
-    }
-
-    return {
-      ok: places.length > 0,
-      places: places,
-      error: places.length ? null : '該当する場所が見つかりませんでした。'
+    var typeLabels = {
+      city: '市', town: '町', village: '村', suburb: '地区', neighbourhood: '近隣地区',
+      school: '学校', university: '大学', college: '学校', hospital: '病院',
+      restaurant: '飲食店', cafe: 'カフェ', fast_food: '飲食店',
+      convenience: 'コンビニ', supermarket: 'スーパー', station: '駅',
+      railway: '鉄道施設', bus_stop: 'バス停', park: '公園',
+      library: '図書館', pharmacy: '薬局', post_office: '郵便局',
+      house: '建物', residential: '住宅地', road: '道路',
+      administrative: '行政区域', attraction: '観光スポット'
     };
 
+    function appendUnique(parts, value) {
+      value = String(value || '').trim();
+      if (value && parts.indexOf(value) === -1) parts.push(value);
+    }
+
+    var places = [];
+    var seen = Object.create(null);
+    results.forEach(function(place) {
+      var lat = Number(place.lat);
+      var lon = Number(place.lon);
+      if (!isFinite(lat) || !isFinite(lon)) return;
+
+      var displayName = String(place.display_name || '').trim();
+      var address = place.address || {};
+      var name = String(place.name || displayName.split(',')[0] || '名称不明').trim();
+      var identity = place.osm_type && place.osm_id
+        ? String(place.osm_type) + ':' + String(place.osm_id)
+        : name.toLowerCase() + ':' + lat.toFixed(5) + ':' + lon.toFixed(5);
+      if (seen[identity]) return;
+      seen[identity] = true;
+
+      var areaParts = [];
+      appendUnique(areaParts, address.neighbourhood || address.quarter || address.suburb || address.city_district);
+      appendUnique(areaParts, address.city || address.town || address.village || address.municipality || address.county);
+      appendUnique(areaParts, address.state);
+      if (!areaParts.length) {
+        appendUnique(areaParts, displayName.split(',').slice(1, 4).join('・'));
+      }
+
+      var typeKey = String(place.type || place.addresstype || place.category || '').toLowerCase();
+      var categoryKey = String(place.category || '').toLowerCase();
+      var typeLabel = typeLabels[typeKey] || typeLabels[categoryKey] || place.type || place.category || '場所';
+      var distanceMeters = null;
+      if (hasFocus) {
+        var dLat = (lat - focusLat) * 110540;
+        var dLon = (lon - focusLon) * 111320 * Math.cos((lat + focusLat) * Math.PI / 360);
+        distanceMeters = Math.round(Math.sqrt(dLat * dLat + dLon * dLon));
+      }
+
+      places.push({
+        lat: lat,
+        lon: lon,
+        name: name,
+        displayName: displayName || name,
+        area: areaParts.join('・') || '所在地情報なし',
+        typeLabel: String(typeLabel),
+        distanceMeters: distanceMeters,
+        distanceFrom: hasFocus ? focusSource : ''
+      });
+    });
+
+    if (!places.length) {
+      return { ok: false, error: '候補の位置情報を取得できませんでした。検索語を変えて再試行してください。' };
+    }
+
+    try {
+      CacheService.getScriptCache().put(placeCacheKey, JSON.stringify(places), 21600);
+    } catch (ignorePlaceCacheWrite) {
+      console.warn('地名検索キャッシュを書き込めません: ' + ignorePlaceCacheWrite);
+    }
+
+    return { ok: true, places: places };
   } catch (error) {
     console.error('serverSearchPlace error: ' + error);
-
     return {
       ok: false,
       error: '地名検索中にエラーが発生しました: ' + error.message
     };
   }
 }
-
 
 
 /**

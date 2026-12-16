@@ -14,6 +14,7 @@ on:
       - "map-routing.js"
       - "map-ui.js"
       - "briefing3d.js"
+      - "index.js"
       - "scripts/sync-gas-wrappers.mjs"
       - ".github/workflows/deploy-gas.yml"
   workflow_dispatch:
@@ -44,7 +45,7 @@ jobs:
           node scripts/sync-gas-wrappers.mjs
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add map-script.html map-geo-script.html map-render-script.html map-routing-script.html map-ui-script.html briefing3d-script.html
+          git add index-script.html map-script.html map-geo-script.html map-render-script.html map-routing-script.html map-ui-script.html briefing3d-script.html
           if ! git diff --cached --quiet; then
             git commit -m "Sync GAS wrappers from browser sources"
             git push origin HEAD:main

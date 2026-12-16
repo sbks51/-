@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const mappings = [
+  ["index.js", "index-script.html"],
   ["map.js", "map-script.html"],
   ["map-geo.js", "map-geo-script.html"],
   ["map-render.js", "map-render-script.html"],

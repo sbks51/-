@@ -75,7 +75,7 @@ jobs:
 
       - name: Verify the deployment belongs to the configured project
         env:
-          CLASP_DEPLOYMENT_ID: "AKfycbzKOk2D8cKW_F7Z_LFzMcmDsyonbfhGRgUSC5S88-eU1URv7_eZv9DfN47W0c3vYvKA"
+          CLASP_DEPLOYMENT_ID: "AKfycbz4-jmVe-EFE_-eQpzipQtlzttxgQ9gdsMRMpMKCsd8Ewc0WP5p8ZVVELtWLI2oDjKr"
         run: |
           deployment_list="$(clasp list-deployments)"
           printf '%s\n' "$deployment_list" | grep -F -- "$CLASP_DEPLOYMENT_ID" >/dev/null || {
@@ -85,7 +85,7 @@ jobs:
 
       - name: Push source and update the existing web app deployment
         env:
-          CLASP_DEPLOYMENT_ID: "AKfycbzKOk2D8cKW_F7Z_LFzMcmDsyonbfhGRgUSC5S88-eU1URv7_eZv9DfN47W0c3vYvKA"
+          CLASP_DEPLOYMENT_ID: "AKfycbz4-jmVe-EFE_-eQpzipQtlzttxgQ9gdsMRMpMKCsd8Ewc0WP5p8ZVVELtWLI2oDjKr"
         run: |
           clasp push --force
           clasp update-deployment "$CLASP_DEPLOYMENT_ID" --description "GitHub Actions ${GITHUB_SHA:0:7}"

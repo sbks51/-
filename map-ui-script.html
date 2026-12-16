@@ -451,6 +451,7 @@ function showPlaceResults(places) {
 
   var heading = document.createElement('div');
   heading.className = 'place-results-heading';
+  heading.setAttribute('role', 'presentation');
   heading.textContent = '候補を選択 · ' + places.length + '件';
   panel.appendChild(heading);
 

@@ -22,6 +22,17 @@ function pointToSegmentDist(px, py, x1, y1, x2, y2) {
   return Math.hypot(px - (x1 + t * (x2 - x1)), py - (y1 + t * (y2 - y1)));
 }
 
+// 経路計算中はGPS現在地マーカーをドラッグ開始点として扱わない。
+// マーカーをつかんだ操作で地図が移動し、現在地が動いたように見えるのを防ぐ。
+function isCurrentLocationHit(clientX, clientY) {
+  if (!routeLoading || !currentLocation) return false;
+  var rect = canvas.getBoundingClientRect();
+  var point = latLngToScreen(currentLocation.lat, currentLocation.lng);
+  var x = clientX - rect.left;
+  var y = clientY - rect.top;
+  return Math.hypot(x - point.x, y - point.y) <= 18;
+}
+
 function findNearestNode(lat, lng) {
   var bestId = null;
   var minD = Infinity;
@@ -916,6 +927,11 @@ function initBottomSheet() {
 function initMapUI() {
   initBottomSheet();
   canvas.addEventListener('mousedown', function(e) {
+    if (isCurrentLocationHit(e.clientX, e.clientY)) {
+      isDragging = false;
+      dragMoved = true;
+      return;
+    }
     isDragging = true;
     dragMoved = false;
     lastMouseX = e.clientX;
@@ -938,6 +954,13 @@ function initMapUI() {
 
   canvas.addEventListener('touchstart', function(e) {
     if (e.touches.length === 1) {
+      if (isCurrentLocationHit(e.touches[0].clientX, e.touches[0].clientY)) {
+        isDragging = false;
+        dragMoved = true;
+        initialPinchDist = null;
+        previousTouchAngle = null;
+        return;
+      }
       isDragging = true;
       dragMoved = false;
       lastMouseX = e.touches[0].clientX;

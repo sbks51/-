@@ -165,11 +165,15 @@
     camera.lookAt(routeCenter.x, 0, routeCenter.z);
   }
 
+  function easeProgress(progress) {
+    var t = Math.max(0, Math.min(1, progress));
+    return t * t * t * (t * (t * 6 - 15) + 10);
+  }
+
   function updateCamera(progress) {
     if (!cameraPath.length) return;
     // Quintic smootherstep: cinematic ease-in/ease-out instead of constant-speed motion.
-    var raw = Math.max(0, Math.min(1, progress));
-    var t = raw * raw * raw * (raw * (raw * 6 - 15) + 10);
+    var t = easeProgress(progress);
     var pos;
     var look;
     if (t < 0.12) {
@@ -228,7 +232,9 @@
     var progress = duration > 0 ? Math.max(0, Math.min(1, elapsed / duration)) : 0;
     if (shouldUpdateCamera) updateCamera(progress);
     if (routeTracer && cameraPath.length) {
-      var tracePoint = getCameraPoint(progress);
+      var easedProgress = easeProgress(progress);
+      var traceProgress = easedProgress <= 0.12 ? 0 : easedProgress >= 0.90 ? 1 : (easedProgress - 0.12) / 0.78;
+      var tracePoint = getCameraPoint(traceProgress);
       routeTracer.position.set(tracePoint.x, tracePoint.y + 2.4, tracePoint.z);
       if (routeTracerHalo) {
         routeTracerHalo.position.set(tracePoint.x, tracePoint.y + 0.8, tracePoint.z);

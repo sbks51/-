@@ -86,7 +86,7 @@ function serverSearchPlace(query, focus, maxDistanceMeters) {
     if (!isFinite(maxDistanceMeters) || maxDistanceMeters <= 0) maxDistanceMeters = 30000;
 
     // 地域ごとにキャッシュを分け、別の地域で同じ語を検索した際に候補が混ざらないようにする。
-    var normalizedQuery = query.replace(/\\s+/g, ' ').trim().toLowerCase();
+    var normalizedQuery = query.replace(/\s+/g, ' ').trim().toLowerCase();
     var focusKey = hasFocus
       ? focusLat.toFixed(3) + '_' + focusLon.toFixed(3)
       : 'global';

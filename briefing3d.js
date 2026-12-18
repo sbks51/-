@@ -12,6 +12,7 @@
   var animationFrame = 0;
   var routePoints = [];
   var cameraPath = [];
+  var cameraCurve = null;
   var routeTracer = null;
   var routeTracerHalo = null;
   var playing = false;
@@ -151,6 +152,11 @@
     );
   }
 
+  function getCameraPoint(t) {
+    if (cameraCurve) return cameraCurve.getPointAt(Math.max(0, Math.min(1, t)));
+    return interpolatePath(cameraPath, t);
+  }
+
   function setOverviewCamera() {
     var height = Math.max(100, routeExtent * 0.72);
     var offset = Math.max(130, routeExtent * 0.95);
@@ -160,7 +166,9 @@
 
   function updateCamera(progress) {
     if (!cameraPath.length) return;
-    var t = Math.max(0, Math.min(1, progress));
+    // Quintic smootherstep: cinematic ease-in/ease-out instead of constant-speed motion.
+    var raw = Math.max(0, Math.min(1, progress));
+    var t = raw * raw * raw * (raw * (raw * 6 - 15) + 10);
     var pos;
     var look;
     if (t < 0.12) {
@@ -172,10 +180,10 @@
         openingHeight - p * openingHeight * 0.42,
         routeCenter.z + openingOffset - p * openingOffset * 0.42
       );
-      look = interpolatePath(cameraPath, 0.12);
+      look = getCameraPoint(0.12);
     } else if (t > 0.90) {
       var q = (t - 0.90) / 0.10;
-      var end = interpolatePath(cameraPath, 1);
+      var end = getCameraPoint(1);
       var overviewHeight = Math.max(160, routeExtent * 0.9);
       var overviewOffset = Math.max(190, routeExtent * 1.1);
       pos = new THREE.Vector3(
@@ -183,11 +191,11 @@
         95 * (1 - q) + overviewHeight * q,
         end.z * (1 - q) + (routeCenter.z + overviewOffset) * q
       );
-      look = interpolatePath(cameraPath, 0.72 + q * 0.28);
+      look = getCameraPoint(0.72 + q * 0.28);
     } else {
       var follow = (t - 0.12) / 0.78;
-      var center = interpolatePath(cameraPath, follow);
-      var ahead = interpolatePath(cameraPath, Math.min(1, follow + 0.035));
+      var center = getCameraPoint(follow);
+      var ahead = getCameraPoint(Math.min(1, follow + 0.025));
       var dx = ahead.x - center.x;
       var dz = ahead.z - center.z;
       var length = Math.max(1, Math.sqrt(dx * dx + dz * dz));
@@ -219,7 +227,7 @@
     var progress = duration > 0 ? Math.max(0, Math.min(1, elapsed / duration)) : 0;
     if (shouldUpdateCamera) updateCamera(progress);
     if (routeTracer && cameraPath.length) {
-      var tracePoint = interpolatePath(cameraPath, progress);
+      var tracePoint = getCameraPoint(progress);
       routeTracer.position.set(tracePoint.x, tracePoint.y + 2.4, tracePoint.z);
       if (routeTracerHalo) {
         routeTracerHalo.position.set(tracePoint.x, tracePoint.y + 0.8, tracePoint.z);
@@ -235,7 +243,7 @@
 
   function addSchematicBlocks(points) {
     // Procedural streetscape: varied building massing, roof caps, facade windows, and trees.
-    var maxBuildings = Math.min(130, Math.max(36, points.length * 5));
+    var maxBuildings = Math.min(180, Math.max(48, points.length * 4));
     var bodyGeo = new THREE.BoxGeometry(1, 1, 1);
     var roofGeo = new THREE.BoxGeometry(1, 1, 1);
     var windowGeo = new THREE.BoxGeometry(1, 1, 1);
@@ -284,13 +292,13 @@
       var dz = ahead.z - p.z;
       var len = Math.max(1, Math.hypot(dx, dz));
       var side = i % 2 === 0 ? 1 : -1;
-      var offset = 18 + (i % 6) * 8;
+      var offset = 11 + (i % 5) * 6.5;
       var x = p.x + (-dz / len) * offset * side;
       var z = p.z + (dx / len) * offset * side;
       var yaw = Math.atan2(dx, dz);
-      var width = 8 + (i * 7 % 8);
-      var depth = 9 + (i * 11 % 13);
-      var height = 6 + (i * 13 % 21);
+      var width = 9 + (i * 7 % 10);
+      var depth = 10 + (i * 11 % 14);
+      var height = 8 + (i * 13 % 25);
       var floors = Math.max(1, Math.floor(height / 3.2));
 
       setInstance(podiums, i, x, 0.55, z, width + 2.4, 1.1, depth + 2.4, yaw);
@@ -368,6 +376,84 @@
     scene.add(trunk, canopy);
   }
 
+  function addEndpointMarker(point, kind) {
+    var isStart = kind === 'start';
+    var color = isStart ? 0x35e6c0 : 0xff6687;
+    var group = new THREE.Group();
+    group.position.set(point.x, point.y, point.z);
+
+    var base = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.5, 3.8, 0.7, 32),
+      new THREE.MeshStandardMaterial({ color: 0x172633, metalness: 0.72, roughness: 0.28 })
+    );
+    base.position.y = 0.35;
+    group.add(base);
+
+    var outerRing = new THREE.Mesh(
+      new THREE.TorusGeometry(5.2, 0.24, 8, 48),
+      new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: 0.95 })
+    );
+    outerRing.rotation.x = -Math.PI / 2;
+    outerRing.position.y = 0.78;
+    group.add(outerRing);
+
+    var innerRing = new THREE.Mesh(
+      new THREE.TorusGeometry(3.2, 0.1, 6, 40),
+      new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: 0.55 })
+    );
+    innerRing.rotation.x = -Math.PI / 2;
+    innerRing.position.y = 0.82;
+    group.add(innerRing);
+
+    var beacon = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.12, 0.42, 6.5, 12),
+      new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: 0.78 })
+    );
+    beacon.position.y = 4.1;
+    group.add(beacon);
+
+    var core = new THREE.Mesh(
+      new THREE.OctahedronGeometry(1.35, 0),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: color, emissiveIntensity: 1.35, metalness: 0.35, roughness: 0.18 })
+    );
+    core.position.y = 7.7;
+    group.add(core);
+
+    var glow = new THREE.Mesh(
+      new THREE.SphereGeometry(2.1, 16, 12),
+      new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: 0.16, depthWrite: false })
+    );
+    glow.position.y = 7.7;
+    group.add(glow);
+
+    var labelCanvas = document.createElement('canvas');
+    labelCanvas.width = 512;
+    labelCanvas.height = 128;
+    var ctx = labelCanvas.getContext('2d');
+    ctx.clearRect(0, 0, 512, 128);
+    ctx.fillStyle = 'rgba(8, 19, 31, 0.88)';
+    ctx.beginPath();
+    ctx.roundRect(8, 8, 496, 112, 30);
+    ctx.fill();
+    ctx.strokeStyle = isStart ? 'rgba(53,230,192,.9)' : 'rgba(255,102,135,.9)';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.fillStyle = isStart ? '#65f5d5' : '#ff8da5';
+    ctx.font = '700 46px Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(isStart ? 'START' : 'FINISH', 256, 65);
+    var labelTexture = new THREE.CanvasTexture(labelCanvas);
+    labelTexture.colorSpace = THREE.SRGBColorSpace;
+    var label = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTexture, transparent: true, depthTest: false, depthWrite: false }));
+    label.scale.set(24, 6, 1);
+    label.position.y = 13;
+    group.add(label);
+
+    scene.add(group);
+    return group;
+  }
+
   function formatRouteDistance(meters) {
     return meters >= 1000 ? (meters / 1000).toFixed(1) + ' km' : Math.round(meters) + ' m';
   }
@@ -412,6 +498,20 @@
     });
     var minY = Math.min.apply(null, routePoints.map(function (p) { return p.y; }));
     routePoints.forEach(function (p) { p.y -= minY; });
+
+    // addSchematicBlocks() also interpolates this path. Assign cumulative normalized
+    // distance first; without it, interpolation produces NaN transforms and every
+    // procedural building/tree silently disappears from the scene.
+    var routeLength = 0;
+    routePoints[0].distance = 0;
+    for (var pathIndex = 1; pathIndex < routePoints.length; pathIndex++) {
+      routeLength += Math.hypot(
+        routePoints[pathIndex].x - routePoints[pathIndex - 1].x,
+        routePoints[pathIndex].z - routePoints[pathIndex - 1].z
+      );
+      routePoints[pathIndex].distance = routeLength;
+    }
+    if (routeLength > 0) routePoints.forEach(function (p) { p.distance /= routeLength; });
 
     var minX = Math.min.apply(null, routePoints.map(function (p) { return p.x; }));
     var maxX = Math.max.apply(null, routePoints.map(function (p) { return p.x; }));
@@ -459,13 +559,9 @@
     }
     addSchematicBlocks(routePoints);
 
-    var startMarker = new THREE.Mesh(new THREE.SphereGeometry(3, 16, 12), new THREE.MeshStandardMaterial({ color: 0x35f2c2, emissive: 0x087b6a, emissiveIntensity: 0.8 }));
-    startMarker.position.set(routePoints[0].x, routePoints[0].y + 3, routePoints[0].z);
-    scene.add(startMarker);
+    addEndpointMarker(routePoints[0], 'start');
     var end = routePoints[routePoints.length - 1];
-    var goalMarker = new THREE.Mesh(new THREE.SphereGeometry(3, 16, 12), new THREE.MeshStandardMaterial({ color: 0xff567b, emissive: 0x8d123d, emissiveIntensity: 0.8 }));
-    goalMarker.position.set(end.x, end.y + 3, end.z);
-    scene.add(goalMarker);
+    addEndpointMarker(end, 'goal');
 
     cameraPath = [];
     var total = 0;
@@ -479,6 +575,14 @@
     cameraPath = routePoints.map(function (p, index) {
       return { x: p.x, y: p.y, z: p.z, distance: total ? cumulative[index] / total : index / (routePoints.length - 1) };
     });
+    cameraCurve = new THREE.CatmullRomCurve3(
+      cameraPath.map(function (p) { return new THREE.Vector3(p.x, p.y, p.z); }),
+      false,
+      'centripetal',
+      0.5
+    );
+    cameraCurve.arcLengthDivisions = Math.max(200, cameraPath.length * 8);
+    cameraCurve.updateArcLengths();
     routeTracer = new THREE.Mesh(
       new THREE.SphereGeometry(2.0, 12, 10),
       new THREE.MeshBasicMaterial({ color: 0xa8fbff, toneMapped: false })

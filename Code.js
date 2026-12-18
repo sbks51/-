@@ -65,6 +65,110 @@ function include(filename) {
 
 
 /**
+ * 施設カテゴリ検索用のOSMタグ定義。
+ * Nominatimは固有名詞検索が中心のため、カテゴリ語はOverpass APIでタグ検索する。
+ */
+function getPlaceCategorySearchConfig(query) {
+  var normalized = String(query || '').toLowerCase().replace(/[\\s　]+/g, '');
+  var definitions = [
+    { terms: ['駅', 'えき', 'station'], label: '駅', tags: [['railway', 'station'], ['public_transport', 'station']] },
+    { terms: ['コンビニ', 'コンビニエンスストア', 'conveniencestore'], label: 'コンビニ', tags: [['shop', 'convenience']] },
+    { terms: ['スーパー', 'スーパーマーケット', 'supermarket'], label: 'スーパー', tags: [['shop', 'supermarket']] },
+    { terms: ['病院', 'hospital'], label: '病院', tags: [['amenity', 'hospital']] },
+    { terms: ['学校', 'school'], label: '学校', tags: [['amenity', 'school'], ['amenity', 'university'], ['amenity', 'college']] },
+    { terms: ['公園', 'park'], label: '公園', tags: [['leisure', 'park']] }
+  ];
+  for (var i = 0; i < definitions.length; i++) {
+    if (definitions[i].terms.indexOf(normalized) !== -1) return definitions[i];
+  }
+  return null;
+}
+
+/**
+ * 指定地点の周辺から、OSMタグに一致する施設を検索する。
+ */
+function searchPlaceCategory(config, focusLat, focusLon, maxDistanceMeters, focusSource) {
+  try {
+    var radius = Math.max(1000, Math.min(50000, Math.round(maxDistanceMeters)));
+    var statements = [];
+    config.tags.forEach(function(tag) {
+      var key = tag[0].replace(/[^a-z_]/g, '');
+      var value = tag[1].replace(/[^a-z_]/g, '');
+      statements.push('nwr(around:' + radius + ',' + focusLat + ',' + focusLon + ')["' + key + '"="' + value + '"];');
+    });
+    var overpassQuery = '[out:json][timeout:20];(' + statements.join('') + ');out center 80;';
+    var response = UrlFetchApp.fetch('https://overpass-api.de/api/interpreter', {
+      method: 'post',
+      contentType: 'application/x-www-form-urlencoded; charset=UTF-8',
+      payload: 'data=' + encodeURIComponent(overpassQuery),
+      headers: { 'User-Agent': 'CyclingRouteSimulator/1.0' },
+      muteHttpExceptions: true
+    });
+    var status = response.getResponseCode();
+    var responseText = response.getContentText();
+    if (status !== 200) {
+      console.error('Overpass category search failed: ' + JSON.stringify({
+        status: status,
+        category: config.label,
+        responseBody: responseText.substring(0, 1000)
+      }));
+      return { ok: false, error: '施設カテゴリ検索サーバーとの通信に失敗しました。HTTP ' + status };
+    }
+
+    var data = JSON.parse(responseText);
+    var elements = data && Array.isArray(data.elements) ? data.elements : [];
+    var places = [];
+    var seen = Object.create(null);
+    elements.forEach(function(element) {
+      var tags = element.tags || {};
+      var lat = Number(element.lat != null ? element.lat : element.center && element.center.lat);
+      var lon = Number(element.lon != null ? element.lon : element.center && element.center.lon);
+      if (!isFinite(lat) || !isFinite(lon)) return;
+
+      var dLat = (lat - focusLat) * 110540;
+      var dLon = (lon - focusLon) * 111320 * Math.cos((lat + focusLat) * Math.PI / 360);
+      var distanceMeters = Math.round(Math.sqrt(dLat * dLat + dLon * dLon));
+      if (distanceMeters > maxDistanceMeters) return;
+
+      var name = String(tags['name:ja'] || tags.name || tags.official_name || tags.short_name || (config.label + '（名称未登録）')).trim();
+      var identity = String(element.type || '') + ':' + String(element.id || '');
+      if (seen[identity]) return;
+      seen[identity] = true;
+
+      var areaParts = [];
+      [tags['addr:suburb'], tags['addr:city'], tags['addr:town'], tags['addr:village'], tags['addr:state']].forEach(function(value) {
+        value = String(value || '').trim();
+        if (value && areaParts.indexOf(value) === -1) areaParts.push(value);
+      });
+      places.push({
+        lat: lat,
+        lon: lon,
+        name: name,
+        displayName: areaParts.length ? name + ', ' + areaParts.join('・') : name,
+        area: areaParts.join('・') || '周辺施設',
+        typeLabel: config.label,
+        distanceMeters: distanceMeters,
+        distanceFrom: focusSource,
+        osmType: element.type,
+        osmId: element.id
+      });
+    });
+
+    places.sort(function(a, b) {
+      return a.distanceMeters - b.distanceMeters || a.name.localeCompare(b.name, 'ja');
+    });
+    places = places.slice(0, 10);
+    if (!places.length) {
+      return { ok: false, error: '指定地点から' + Math.round(maxDistanceMeters / 1000) + 'km以内に' + config.label + 'が見つかりませんでした。地図を移動して再検索してください。' };
+    }
+    return { ok: true, places: places };
+  } catch (error) {
+    console.error('searchPlaceCategory error: ' + error);
+    return { ok: false, error: '施設カテゴリ検索中にエラーが発生しました: ' + error.message };
+  }
+}
+
+/**
  * 地名検索
  * OpenStreetMap Nominatimを使用
  *
@@ -90,7 +194,7 @@ function serverSearchPlace(query, focus, maxDistanceMeters) {
     var focusKey = hasFocus
       ? focusLat.toFixed(3) + '_' + focusLon.toFixed(3)
       : 'global';
-    var placeCacheKey = 'place_search_v2_' + Utilities.base64EncodeWebSafe(
+    var placeCacheKey = 'place_search_v3_' + Utilities.base64EncodeWebSafe(
       Utilities.computeDigest(
         Utilities.DigestAlgorithm.SHA_256,
         normalizedQuery + '|' + focusKey,
@@ -111,6 +215,25 @@ function serverSearchPlace(query, focus, maxDistanceMeters) {
       }
     } catch (ignorePlaceCacheRead) {
       console.warn('地名検索キャッシュを読み込めません: ' + ignorePlaceCacheRead);
+    }
+
+    // 「駅」「コンビニ」などのカテゴリ語は、施設名ではなくOSMタグから周辺検索する。
+    var categoryConfig = getPlaceCategorySearchConfig(query);
+    if (categoryConfig) {
+      if (!hasFocus) {
+        return { ok: false, error: '周辺施設を検索するには、現在地を取得するか地図を移動してください。' };
+      }
+      var categoryResult = searchPlaceCategory(categoryConfig, focusLat, focusLon, maxDistanceMeters, focusSource);
+      try {
+        if (categoryResult.ok) {
+          CacheService.getScriptCache().put(placeCacheKey, JSON.stringify(categoryResult.places), 21600);
+        } else if (categoryResult.error && categoryResult.error.indexOf('見つかりませんでした') !== -1) {
+          CacheService.getScriptCache().put(placeCacheKey, JSON.stringify(categoryResult), 60);
+        }
+      } catch (ignoreCategoryCacheWrite) {
+        console.warn('施設カテゴリ検索キャッシュを書き込めません: ' + ignoreCategoryCacheWrite);
+      }
+      return categoryResult;
     }
 
     var params = [

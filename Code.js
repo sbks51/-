@@ -89,88 +89,81 @@ function getPlaceCategorySearchConfig(query) {
  */
 function searchPlaceCategory(config, focusLat, focusLon, maxDistanceMeters, focusSource) {
   try {
-    // Overpass APIはGAS実行環境から接続できない場合があるため、
-    // Photonのreverse APIでOSMタグに一致する周辺施設を検索する。
-    // タグごとに検索し、複数タグの結果は後で統合する。
+    var radius = Math.max(1000, Math.min(50000, Math.round(maxDistanceMeters)));
+    var statements = [];
+    config.tags.forEach(function(tag) {
+      var key = tag[0].replace(/[^a-z_]/g, '');
+      var value = tag[1].replace(/[^a-z_]/g, '');
+      statements.push('nwr(around:' + radius + ',' + focusLat + ',' + focusLon + ')["' + key + '"="' + value + '"];');
+    });
+    var overpassQuery = '[out:json][timeout:20];(' + statements.join('') + ');out center qt 300;';
+
+    // 道路データ取得で既に使用しているOverpass互換エンドポイントを共用する。
+    // GASからの接続実績がある同一ホストに統一し、別ホストへの接続失敗を避ける。
+    var overpassUrl = 'https://ovp.dresel.systems/api-as/interpreter';
+    var response = UrlFetchApp.fetch(overpassUrl, {
+      method: 'post',
+      payload: { data: overpassQuery },
+      headers: { 'User-Agent': 'CyclingRouteSimulator/1.0' },
+      muteHttpExceptions: true
+    });
+
+    var status = response.getResponseCode();
+    var responseText = response.getContentText();
+    if (status !== 200) {
+      console.error('Overpass category search failed: ' + JSON.stringify({
+        status: status,
+        category: config.label,
+        responseBody: responseText.substring(0, 1000)
+      }));
+      return {
+        ok: false,
+        error: '施設検索サーバーとの通信に失敗しました。HTTP ' + status
+      };
+    }
+
+    var data = JSON.parse(responseText);
+    var elements = data && Array.isArray(data.elements) ? data.elements : [];
     var places = [];
     var seen = Object.create(null);
-    var requestErrors = [];
 
-    config.tags.forEach(function(tag) {
-      var osmTag = tag[0] + ':' + tag[1];
-      var params = [
-        'lon=' + encodeURIComponent(focusLon),
-        'lat=' + encodeURIComponent(focusLat),
-        'osm_tag=' + encodeURIComponent(osmTag),
-        'limit=10',
-        'lang=ja'
-      ];
-      var url = 'https://photon.komoot.io/reverse?' + params.join('&');
+    elements.forEach(function(element) {
+      var tags = element.tags || {};
+      var lat = Number(element.lat != null ? element.lat : element.center && element.center.lat);
+      var lon = Number(element.lon != null ? element.lon : element.center && element.center.lon);
+      if (!isFinite(lat) || !isFinite(lon)) return;
 
-      try {
-        var response = UrlFetchApp.fetch(url, {
-          method: 'get',
-          headers: { 'User-Agent': 'CyclingRouteSimulator/1.0' },
-          muteHttpExceptions: true
-        });
-        var status = response.getResponseCode();
-        if (status !== 200) {
-          requestErrors.push(osmTag + ': HTTP ' + status);
-          console.warn('Photon category search failed: ' + osmTag + ' HTTP ' + status);
-          return;
-        }
+      var dLat = (lat - focusLat) * 110540;
+      var dLon = (lon - focusLon) * 111320 *
+        Math.cos((lat + focusLat) * Math.PI / 360);
+      var distanceMeters = Math.round(Math.sqrt(dLat * dLat + dLon * dLon));
+      if (distanceMeters > maxDistanceMeters) return;
 
-        var data = JSON.parse(response.getContentText());
-        var features = data && Array.isArray(data.features) ? data.features : [];
-        features.forEach(function(feature) {
-          var properties = feature && feature.properties ? feature.properties : {};
-          var coordinates = feature && feature.geometry && feature.geometry.coordinates;
-          if (!Array.isArray(coordinates) || coordinates.length < 2) return;
+      var identity = String(element.type || '') + ':' + String(element.id || '');
+      if (seen[identity]) return;
+      seen[identity] = true;
 
-          var lon = Number(coordinates[0]);
-          var lat = Number(coordinates[1]);
-          if (!isFinite(lat) || !isFinite(lon)) return;
+      var name = String(tags['name:ja'] || tags.name || tags.official_name ||
+        tags.short_name || (config.label + '（名称未登録）')).trim();
+      var areaParts = [];
+      [tags['addr:suburb'], tags['addr:city'], tags['addr:town'],
+        tags['addr:village'], tags['addr:state']].forEach(function(value) {
+        value = String(value || '').trim();
+        if (value && areaParts.indexOf(value) === -1) areaParts.push(value);
+      });
 
-          var dLat = (lat - focusLat) * 110540;
-          var dLon = (lon - focusLon) * 111320 *
-            Math.cos((lat + focusLat) * Math.PI / 360);
-          var distanceMeters = Math.round(Math.sqrt(dLat * dLat + dLon * dLon));
-          if (distanceMeters > maxDistanceMeters) return;
-
-          var osmType = String(properties.osm_type || '');
-          var osmId = String(properties.osm_id || '');
-          var identity = osmType && osmId
-            ? osmType + ':' + osmId
-            : String(properties.name || '') + ':' + lat.toFixed(5) + ':' + lon.toFixed(5);
-          if (seen[identity]) return;
-          seen[identity] = true;
-
-          var name = String(properties.name || properties.street ||
-            (config.label + '（名称未登録）')).trim();
-          var areaParts = [];
-          [properties.district, properties.city, properties.county,
-            properties.state, properties.country].forEach(function(value) {
-            value = String(value || '').trim();
-            if (value && areaParts.indexOf(value) === -1) areaParts.push(value);
-          });
-
-          places.push({
-            lat: lat,
-            lon: lon,
-            name: name,
-            displayName: areaParts.length ? name + ', ' + areaParts.join('・') : name,
-            area: areaParts.join('・') || '周辺施設',
-            typeLabel: config.label,
-            distanceMeters: distanceMeters,
-            distanceFrom: focusSource,
-            osmType: osmType,
-            osmId: osmId
-          });
-        });
-      } catch (requestError) {
-        requestErrors.push(osmTag + ': ' + requestError.message);
-        console.warn('Photon category request error: ' + osmTag + ': ' + requestError);
-      }
+      places.push({
+        lat: lat,
+        lon: lon,
+        name: name,
+        displayName: areaParts.length ? name + ', ' + areaParts.join('・') : name,
+        area: areaParts.join('・') || '周辺施設',
+        typeLabel: config.label,
+        distanceMeters: distanceMeters,
+        distanceFrom: focusSource,
+        osmType: element.type,
+        osmId: element.id
+      });
     });
 
     places.sort(function(a, b) {
@@ -179,20 +172,12 @@ function searchPlaceCategory(config, focusLat, focusLon, maxDistanceMeters, focu
     places = places.slice(0, 10);
 
     if (!places.length) {
-      if (requestErrors.length === config.tags.length) {
-        console.error('All Photon category requests failed: ' + requestErrors.join(' | '));
-        return {
-          ok: false,
-          error: '施設検索サービスに接続できませんでした。時間をおいて再検索してください。'
-        };
-      }
       return {
         ok: false,
         error: '指定地点から' + Math.round(maxDistanceMeters / 1000) +
           'km以内に' + config.label + 'が見つかりませんでした。地図を移動して再検索してください。'
       };
     }
-
     return { ok: true, places: places };
   } catch (error) {
     console.error('searchPlaceCategory error: ' + error);

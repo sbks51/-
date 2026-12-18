@@ -71,7 +71,7 @@ function include(filename) {
  * 戻り値:
  *   {ok:true, lat:緯度, lon:経度, name:地名}
  */
-function serverSearchPlace(query, focus) {
+function serverSearchPlace(query, focus, maxDistanceMeters) {
   try {
     query = String(query || '').trim();
     if (!query) return { ok: false, error: '検索する地名・施設名を入力してください。' };
@@ -82,6 +82,8 @@ function serverSearchPlace(query, focus) {
     var hasFocus = isFinite(focusLat) && isFinite(focusLon) &&
       Math.abs(focusLat) <= 85 && Math.abs(focusLon) <= 180;
     var focusSource = focus && focus.source === 'current' ? '現在地' : '地図中心';
+    maxDistanceMeters = Number(maxDistanceMeters);
+    if (!isFinite(maxDistanceMeters) || maxDistanceMeters <= 0) maxDistanceMeters = 30000;
 
     // 地域ごとにキャッシュを分け、別の地域で同じ語を検索した際に候補が混ざらないようにする。
     var normalizedQuery = query.replace(/\\s+/g, ' ').toLowerCase();
@@ -225,8 +227,9 @@ function serverSearchPlace(query, focus) {
       });
     });
 
+    if (hasFocus) places = places.filter(function(place) { return place.distanceMeters !== null && place.distanceMeters <= maxDistanceMeters; });
     if (!places.length) {
-      return { ok: false, error: '候補の位置情報を取得できませんでした。検索語を変えて再試行してください。' };
+      return { ok: false, error: '指定地点から30km以内に候補が見つかりませんでした。地名を具体的にするか、地図を移動して再検索してください。' };
     }
 
     try {

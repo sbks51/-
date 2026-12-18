@@ -97,13 +97,36 @@ function searchPlaceCategory(config, focusLat, focusLon, maxDistanceMeters, focu
       statements.push('nwr(around:' + radius + ',' + focusLat + ',' + focusLon + ')["' + key + '"="' + value + '"];');
     });
     var overpassQuery = '[out:json][timeout:20];(' + statements.join('') + ' );out center qt 300;';
-    var response = UrlFetchApp.fetch('https://overpass-api.de/api/interpreter', {
-      method: 'post',
-      contentType: 'application/x-www-form-urlencoded; charset=UTF-8',
-      payload: 'data=' + encodeURIComponent(overpassQuery),
-      headers: { 'User-Agent': 'CyclingRouteSimulator/1.0' },
-      muteHttpExceptions: true
-    });
+    // 公開Overpassサーバーは一時的な停止・接続拒否があり得るため、代替先へ順に接続する。
+    var overpassEndpoints = [
+      'https://overpass.private.coffee/api/interpreter',
+      'https://overpass-api.de/api/interpreter'
+    ];
+    var response = null;
+    var connectionErrors = [];
+    for (var endpointIndex = 0; endpointIndex < overpassEndpoints.length; endpointIndex++) {
+      try {
+        response = UrlFetchApp.fetch(overpassEndpoints[endpointIndex], {
+          method: 'post',
+          contentType: 'application/x-www-form-urlencoded; charset=UTF-8',
+          payload: 'data=' + encodeURIComponent(overpassQuery),
+          headers: { 'User-Agent': 'CyclingRouteSimulator/1.0' },
+          muteHttpExceptions: true
+        });
+        // HTTP応答が返った場合は、そのサーバーの応答を解析する。
+        break;
+      } catch (endpointError) {
+        connectionErrors.push(overpassEndpoints[endpointIndex] + ': ' + endpointError.message);
+        console.warn('Overpass endpoint connection failed: ' + connectionErrors[connectionErrors.length - 1]);
+      }
+    }
+    if (!response) {
+      console.error('All Overpass endpoints failed: ' + connectionErrors.join(' | '));
+      return {
+        ok: false,
+        error: '施設検索サーバーに接続できませんでした。時間をおいて再検索してください。'
+      };
+    }
     var status = response.getResponseCode();
     var responseText = response.getContentText();
     if (status !== 200) {

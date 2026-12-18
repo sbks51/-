@@ -96,7 +96,7 @@ function searchPlaceCategory(config, focusLat, focusLon, maxDistanceMeters, focu
       var value = tag[1].replace(/[^a-z_]/g, '');
       statements.push('nwr(around:' + radius + ',' + focusLat + ',' + focusLon + ')["' + key + '"="' + value + '"];');
     });
-    var overpassQuery = '[out:json][timeout:20];(' + statements.join('') + ');out center 80;';
+    var overpassQuery = '[out:json][timeout:20];(' + statements.join('') + ' );out center qt 300;';
     var response = UrlFetchApp.fetch('https://overpass-api.de/api/interpreter', {
       method: 'post',
       contentType: 'application/x-www-form-urlencoded; charset=UTF-8',

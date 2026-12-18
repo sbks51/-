@@ -69,7 +69,7 @@ function include(filename) {
  * Nominatimは固有名詞検索が中心のため、カテゴリ語はOverpass APIでタグ検索する。
  */
 function getPlaceCategorySearchConfig(query) {
-  var normalized = String(query || '').toLowerCase().replace(/[\\s　]+/g, '');
+  var normalized = String(query || '').toLowerCase().replace(/[\s　]+/g, '');
   var definitions = [
     { terms: ['駅', 'えき', 'station'], label: '駅', tags: [['railway', 'station'], ['public_transport', 'station']] },
     { terms: ['コンビニ', 'コンビニエンスストア', 'conveniencestore'], label: 'コンビニ', tags: [['shop', 'convenience']] },

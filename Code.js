@@ -86,7 +86,7 @@ function serverSearchPlace(query, focus, maxDistanceMeters) {
     if (!isFinite(maxDistanceMeters) || maxDistanceMeters <= 0) maxDistanceMeters = 30000;
 
     // 地域ごとにキャッシュを分け、別の地域で同じ語を検索した際に候補が混ざらないようにする。
-    var normalizedQuery = query.replace(/\\s+/g, ' ').toLowerCase();
+    var normalizedQuery = query.replace(/\\s+/g, ' ').trim().toLowerCase();
     var focusKey = hasFocus
       ? focusLat.toFixed(3) + '_' + focusLon.toFixed(3)
       : 'global';
@@ -105,6 +105,9 @@ function serverSearchPlace(query, focus, maxDistanceMeters) {
         if (Array.isArray(cachedPlaces) && cachedPlaces.length > 0) {
           return { ok: true, places: cachedPlaces };
         }
+        if (cachedPlaces && cachedPlaces.ok === false && cachedPlaces.error) {
+          return cachedPlaces;
+        }
       }
     } catch (ignorePlaceCacheRead) {
       console.warn('地名検索キャッシュを読み込めません: ' + ignorePlaceCacheRead);
@@ -112,7 +115,7 @@ function serverSearchPlace(query, focus, maxDistanceMeters) {
 
     var params = [
       'format=jsonv2',
-      'limit=10',
+      'limit=5',
       'addressdetails=1',
       'dedupe=1',
       'accept-language=ja',
@@ -162,7 +165,9 @@ function serverSearchPlace(query, focus, maxDistanceMeters) {
 
     var results = JSON.parse(responseText);
     if (!Array.isArray(results) || results.length === 0) {
-      return { ok: false, error: '候補が見つかりませんでした。地名を少し具体的にするか、別の表記で検索してください。' };
+      var noResults = { ok: false, error: '候補が見つかりませんでした。地名を少し具体的にするか、別の表記で検索してください。' };
+      try { CacheService.getScriptCache().put(placeCacheKey, JSON.stringify(noResults), 60); } catch (ignoreEmptyCache) {}
+      return noResults;
     }
 
     var typeLabels = {
@@ -229,7 +234,9 @@ function serverSearchPlace(query, focus, maxDistanceMeters) {
 
     if (hasFocus) places = places.filter(function(place) { return place.distanceMeters !== null && place.distanceMeters <= maxDistanceMeters; });
     if (!places.length) {
-      return { ok: false, error: '指定地点から30km以内に候補が見つかりませんでした。地名を具体的にするか、地図を移動して再検索してください。' };
+      var noNearbyResults = { ok: false, error: '指定地点から30km以内に候補が見つかりませんでした。地名を具体的にするか、地図を移動して再検索してください。' };
+      try { CacheService.getScriptCache().put(placeCacheKey, JSON.stringify(noNearbyResults), 60); } catch (ignoreNearbyCache) {}
+      return noNearbyResults;
     }
 
     try {
